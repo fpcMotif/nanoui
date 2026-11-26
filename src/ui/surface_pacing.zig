@@ -91,6 +91,11 @@ pub fn metalDisplayLinkNeedsUpdate(obj: objc.Object, _: objc.SEL, _: objc.Object
     const s = objc.getZig(Surface, obj) orelse return;
     if (s.dead or s.in_frame) return;
     s.wake.last_tick = cf.CACurrentMediaTime();
+    if (!s.visible()) {
+        s.pending = true;
+        s.setPaced(false);
+        return;
+    }
     const target = objc.msg(f64, update, "targetPresentationTimestamp", .{});
     const frame_in_due = s.ctx.frame_in != null and target >= s.frame_in_due - 0.001;
     if (!s.full_pending and !frame_in_due and !s.ctx.animating and !s.geometry_changed and !s.retained_ready and !s.pending_sync and s.ctx.time_driven == .none) {

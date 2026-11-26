@@ -377,13 +377,12 @@ pub const Surface = struct {
         @import("../play.zig").paint(self.gpa, &self.instances);
         self.frame_in_due = if (c.frame_in) |fi| now + @as(f64, fi) else 0;
         if (c.frame_in == null) self.wake.due = 0;
-        const t_af0 = if (self.frame_log != null) cf.CACurrentMediaTime() else 0;
-        const native_changed = if (self.after_frame) |af| af(self.after_frame_ctx, self) else false;
+        if (!vis) self.renderer.given_drawable = null;
+        const af = self.runAfterFrame();
         if (self.dead) return;
-        const after_frame_ms = if (self.frame_log != null) (cf.CACurrentMediaTime() - t_af0) * 1000 else 0;
         // In the window's transaction only when native views moved with
         // the frame: a resize alone presents on the link's schedule.
-        const sync = native_changed or self.pending_sync;
+        const sync = af.changed or self.pending_sync;
         self.geometry_changed = false;
         self.pending_sync = false;
         self.afterFocus();
@@ -410,7 +409,7 @@ pub const Surface = struct {
             .build_ms = c.stats.build_ms,
             .layout_ms = c.stats.layout_ms,
             .paint_ms = c.stats.paint_ms,
-            .after_frame_ms = after_frame_ms,
+            .after_frame_ms = af.ms,
             .drawable_wait_ms = 0,
             .encode_ms = 0,
             .sync = sync,
@@ -449,6 +448,14 @@ pub const Surface = struct {
     pub const resizeSyncEnabled = link_pace.resizeSyncEnabled;
     pub const resizeInTransaction = link_pace.resizeInTransaction;
 
+    const AfterFrame = struct { changed: bool, ms: f64 };
+    fn runAfterFrame(self: *Surface) AfterFrame {
+        const t0 = if (self.frame_log != null) cf.CACurrentMediaTime() else 0;
+        const changed = if (self.after_frame) |af| af(self.after_frame_ctx, self) else false;
+        const ms = if (self.frame_log != null and !self.dead) (cf.CACurrentMediaTime() - t0) * 1000 else 0;
+        return .{ .changed = changed, .ms = ms };
+    }
+
     pub fn redrawRetained(self: *Surface, target_in: f64, duration_in: f64) void {
         if (self.in_frame or self.dead) return;
         if (!self.visible() or self.renderer.given_drawable == null) {
@@ -464,7 +471,9 @@ pub const Surface = struct {
         const dur: f64 = if (duration_in > 0) duration_in else fallback_dur;
         if (duration_in > 0) self.link_duration = duration_in;
         const now = if (target_in > 0) target_in else cf.CACurrentMediaTime();
-        const sync = self.pending_sync;
+        const af = self.runAfterFrame();
+        if (self.dead) return;
+        const sync = af.changed or self.pending_sync;
         self.pending_sync = false;
         const presented = self.presentFrame(now, target_in, dur, sync, .{
             .t = now,
@@ -475,7 +484,7 @@ pub const Surface = struct {
             .build_ms = 0,
             .layout_ms = 0,
             .paint_ms = 0,
-            .after_frame_ms = 0,
+            .after_frame_ms = af.ms,
             .drawable_wait_ms = 0,
             .encode_ms = 0,
             .sync = sync,
