@@ -495,21 +495,21 @@ const Scaled = struct { w: u32, h: u32, bgra: []u8 };
 fn fit(gpa: std.mem.Allocator, bgra: []u8, w: u32, h: u32, limit: u32) !Scaled {
     const longest = @max(w, h);
     if (longest <= limit) return .{ .w = w, .h = h, .bgra = bgra };
-    const nw = @max(1, w * limit / longest);
-    const nh = @max(1, h * limit / longest);
-    const out = try gpa.alloc(u8, nw * nh * 4);
+    const nw = @max(1, @as(u32, @intCast(@as(u64, w) * limit / longest)));
+    const nh = @max(1, @as(u32, @intCast(@as(u64, h) * limit / longest)));
+    const out = try gpa.alloc(u8, @as(usize, nw) * nh * 4);
     for (0..nh) |y| {
         const sy0 = y * h / nh;
         const sy1 = @max(sy0 + 1, (y + 1) * h / nh);
         for (0..nw) |x| {
             const sx0 = x * w / nw;
             const sx1 = @max(sx0 + 1, (x + 1) * w / nw);
-            var acc: [4]u32 = .{ 0, 0, 0, 0 };
+            var acc: [4]u64 = .{ 0, 0, 0, 0 };
             for (sy0..sy1) |sy| for (sx0..sx1) |sx| {
                 const p = bgra[(sy * w + sx) * 4 ..][0..4];
                 for (0..4) |k| acc[k] += p[k];
             };
-            const n: u32 = @intCast((sy1 - sy0) * (sx1 - sx0));
+            const n: u64 = @intCast((sy1 - sy0) * (sx1 - sx0));
             for (0..4) |k| out[(y * nw + x) * 4 + k] = @intCast(acc[k] / n);
         }
     }

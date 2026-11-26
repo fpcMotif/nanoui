@@ -419,14 +419,17 @@ pub const Surface = struct {
             .animating = c.animating,
         });
         self.updateCursor();
-        if (!presented) return self.requestFrame();
+        if (!presented) {
+            self.pending_sync = sync;
+            return self.requestFrame();
+        }
         if (dy != 0) c.updateHot();
         self.updatePacing(now, r.hot_changed);
     }
 
     pub fn updatePacing(self: *Surface, now: f64, hot_changed: bool) void {
         const c = &self.ctx;
-        const more = self.resizeStepping() or c.animating or hot_changed or c.input.down or self.scroll.active(now);
+        const more = self.full_pending or self.resizeStepping() or c.animating or hot_changed or c.input.down or self.scroll.active(now);
         if (self.display_link != null) {
             if (more) {
                 self.setRate(null);
@@ -493,7 +496,10 @@ pub const Surface = struct {
             .atlas_reset = false,
             .animating = c.time_driven == .fast,
         });
-        if (!presented) return self.requestFrame();
+        if (!presented) {
+            self.pending_sync = sync;
+            return self.requestFrame();
+        }
         if (self.retained_ready) {
             self.retained_ready = false;
             self.updatePacing(now, false);
