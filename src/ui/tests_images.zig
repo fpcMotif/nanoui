@@ -133,10 +133,12 @@ test "raw pixels pack into atlas and match source BGRA without decoding" {
     try testing.expectEqual(@as(u32, 8), t.ctx.text.images.decodes_left);
     const k = images.Images.key("raw");
     const e = t.ctx.text.images.entries.get(.{ .key = k, .side = 2 }).?.entry.?;
-    const ax: usize = @intFromFloat(@round(e.uv[0] * images.size));
-    const ay: usize = @intFromFloat(@round(e.uv[1] * images.size));
-    try testing.expectEqualSlices(u8, px[0..8], t.ctx.text.images.pixels[((ay + 0) * images.size + ax) * 4 ..][0..8]);
-    try testing.expectEqualSlices(u8, px[8..16], t.ctx.text.images.pixels[((ay + 1) * images.size + ax) * 4 ..][0..8]);
+    const side: f32 = @floatFromInt(t.ctx.text.images.side);
+    const ax: usize = @intFromFloat(@round(e.uv[0] * side));
+    const ay: usize = @intFromFloat(@round(e.uv[1] * side));
+    const stride: usize = t.ctx.text.images.side;
+    try testing.expectEqualSlices(u8, px[0..8], t.ctx.text.images.pixels[((ay + 0) * stride + ax) * 4 ..][0..8]);
+    try testing.expectEqualSlices(u8, px[8..16], t.ctx.text.images.pixels[((ay + 1) * stride + ax) * 4 ..][0..8]);
 }
 
 const RawBudgetState = struct {
@@ -173,6 +175,8 @@ test "raw pixels support stride, scale down, reject invalid input, and repack af
     const gpa = testing.allocator;
     var im: images.Images = .{ .gpa = gpa };
     defer im.deinit();
+    const side: f32 = @floatFromInt(images.min_size);
+    const stride: usize = images.min_size;
 
     const padded = [_]u8{
         11, 22, 33, 255, 44,  55,  66,  255, 0xaa, 0xaa, 0xaa, 0xaa,
@@ -181,10 +185,10 @@ test "raw pixels support stride, scale down, reject invalid input, and repack af
     const stride_src: images.Source = .{ .pixels = .{ .bgra = &padded, .width = 2, .height = 2, .stride = 12 } };
     const k_stride = images.Images.key("stride");
     const e_stride = im.get(k_stride, stride_src, 2).?;
-    const sx: usize = @intFromFloat(@round(e_stride.uv[0] * images.size));
-    const sy: usize = @intFromFloat(@round(e_stride.uv[1] * images.size));
-    try testing.expectEqualSlices(u8, padded[0..8], im.pixels[((sy + 0) * images.size + sx) * 4 ..][0..8]);
-    try testing.expectEqualSlices(u8, padded[12..20], im.pixels[((sy + 1) * images.size + sx) * 4 ..][0..8]);
+    const sx: usize = @intFromFloat(@round(e_stride.uv[0] * side));
+    const sy: usize = @intFromFloat(@round(e_stride.uv[1] * side));
+    try testing.expectEqualSlices(u8, padded[0..8], im.pixels[((sy + 0) * stride + sx) * 4 ..][0..8]);
+    try testing.expectEqualSlices(u8, padded[12..20], im.pixels[((sy + 1) * stride + sx) * 4 ..][0..8]);
 
     const short = [_]u8{ 1, 2, 3, 4 };
     const invalids = [_]images.Source.Pixels{
@@ -209,18 +213,85 @@ test "raw pixels support stride, scale down, reject invalid input, and repack af
     const e_big = im.get(images.Images.key("big-raw"), .{ .pixels = .{ .bgra = big, .width = 64, .height = 64 } }, 16).?;
     try testing.expectEqual(@as(u32, 64), e_big.width);
     try testing.expectEqual(@as(u32, 64), e_big.height);
-    try testing.expectEqual(@as(u32, 16), @as(u32, @intFromFloat(@round((e_big.uv[2] - e_big.uv[0]) * images.size))));
-    try testing.expectEqual(@as(u32, 16), @as(u32, @intFromFloat(@round((e_big.uv[3] - e_big.uv[1]) * images.size))));
+    try testing.expectEqual(@as(u32, 16), @as(u32, @intFromFloat(@round((e_big.uv[2] - e_big.uv[0]) * side))));
+    try testing.expectEqual(@as(u32, 16), @as(u32, @intFromFloat(@round((e_big.uv[3] - e_big.uv[1]) * side))));
 
     im.beginPaint();
     _ = im.get(k_stride, stride_src, 2).?;
     im.trimDecoded();
-    im.shelf_y = images.size;
+    im.shelf_y = im.side;
     im.beginPaint();
     try testing.expectEqual(@as(usize, 0), im.entries.count());
     const e_repack = im.get(k_stride, stride_src, 2).?;
-    const rx: usize = @intFromFloat(@round(e_repack.uv[0] * images.size));
-    const ry: usize = @intFromFloat(@round(e_repack.uv[1] * images.size));
-    try testing.expectEqualSlices(u8, padded[0..8], im.pixels[((ry + 0) * images.size + rx) * 4 ..][0..8]);
-    try testing.expectEqualSlices(u8, padded[12..20], im.pixels[((ry + 1) * images.size + rx) * 4 ..][0..8]);
+    const rx: usize = @intFromFloat(@round(e_repack.uv[0] * side));
+    const ry: usize = @intFromFloat(@round(e_repack.uv[1] * side));
+    try testing.expectEqualSlices(u8, padded[0..8], im.pixels[((ry + 0) * stride + rx) * 4 ..][0..8]);
+    try testing.expectEqualSlices(u8, padded[12..20], im.pixels[((ry + 1) * stride + rx) * 4 ..][0..8]);
+}
+
+test "the atlas grows to max_size only when the live pictures do not fit, and shrink returns it" {
+    const gpa = testing.allocator;
+    var im: images.Images = .{ .gpa = gpa };
+    defer im.deinit();
+    const big = try gpa.alloc(u8, 600 * 600 * 4);
+    defer gpa.free(big);
+    @memset(big, 90);
+    const src: images.Source = .{ .pixels = .{ .bgra = big, .width = 600, .height = 600 } };
+
+    im.beginPaint();
+    const first = im.get(images.Images.key("first"), src, 600).?;
+    try testing.expectEqual(images.min_size, im.side);
+    try testing.expectEqual(@as(usize, images.min_size) * images.min_size * 4, im.pixels.len);
+    try testing.expect(!im.reset_during_frame);
+
+    const second = im.get(images.Images.key("second"), src, 600).?;
+    try testing.expectEqual(images.max_size, im.side);
+    try testing.expectEqual(@as(usize, images.max_size) * images.max_size * 4, im.pixels.len);
+    try testing.expect(im.reset_during_frame);
+    try testing.expectEqual(@as(usize, 2), im.entries.count());
+    const moved = im.entries.get(.{ .key = images.Images.key("first"), .side = 600 }).?.entry.?;
+    try testing.expect(moved.uv[2] < first.uv[2]);
+    try testing.expect(second.uv[0] != moved.uv[0] or second.uv[1] != moved.uv[1]);
+    try testing.expectEqual(images.max_size, im.pictures().size);
+
+    try testing.expect(im.shrink());
+    try testing.expectEqual(images.min_size, im.side);
+    try testing.expectEqual(@as(usize, 0), im.pixels.len);
+    try testing.expectEqual(@as(usize, 0), im.entries.count());
+    try testing.expect(!im.shrink());
+
+    im.beginPaint();
+    _ = im.get(images.Images.key("first"), src, 600).?;
+    try testing.expectEqual(images.min_size, im.side);
+}
+
+test "the Metal image texture follows the atlas side and is let go on release" {
+    if (@import("build_options").portable or @import("builtin").os.tag != .macos) return;
+    const gpa = testing.allocator;
+    var s: RawState = .{ .pixels = .{ .bgra = &.{ 1, 2, 3, 255 }, .width = 1, .height = 1 } };
+    var t: ui.Tester = undefined;
+    try t.init(gpa, ui.View.init(&s, RawState.view), .{ .width = 64, .height = 64, .scale = 1 });
+    defer t.deinit();
+    const im = &t.text.images;
+    t.renderer.syncImages(im);
+    try testing.expectEqual(images.min_size, t.renderer.images_side);
+
+    const big = try gpa.alloc(u8, 600 * 600 * 4);
+    defer gpa.free(big);
+    @memset(big, 90);
+    const src: images.Source = .{ .pixels = .{ .bgra = big, .width = 600, .height = 600 } };
+    _ = im.get(images.Images.key("a"), src, 600).?;
+    _ = im.get(images.Images.key("b"), src, 600).?;
+    t.renderer.syncImages(im);
+    try testing.expectEqual(images.max_size, t.renderer.images_side);
+
+    try testing.expect(im.shrink());
+    t.renderer.releaseImages();
+    try testing.expect(t.renderer.images_texture == null);
+    try testing.expectEqual(@as(u32, 0), t.renderer.images_side);
+
+    im.sink = .{ .ctx = &t.renderer, .upload = @TypeOf(t.renderer).uploadImage };
+    _ = im.get(images.Images.key("a"), src, 600).?;
+    try testing.expectEqual(images.min_size, t.renderer.images_side);
+    try testing.expect(t.renderer.images_texture != null);
 }

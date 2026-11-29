@@ -2,6 +2,7 @@
 //! CAMetalLayer the native view hosts. Panes of glass split the frame:
 //! each reads what was drawn before it (`metal_glass.zig`).
 const std = @import("std");
+const assert = std.debug.assert;
 const objc = @import("../objc.zig");
 const cf = @import("cf.zig");
 const types = @import("types.zig");
@@ -40,6 +41,8 @@ pub const Renderer = struct {
     /// The image atlas on the GPU, copied when its generation changes.
     images_texture: ?objc.Object = null,
     images_generation: u64 = std.math.maxInt(u64),
+    /// `images_texture`'s side in pixels; 0 while there is none.
+    images_side: u32 = 0,
     layer_texture: ?objc.Object = null,
     layer_w: usize = 0,
     layer_h: usize = 0,
@@ -118,12 +121,11 @@ pub const Renderer = struct {
     /// first picture).
     /// Puts a packed picture straight into the GPU's image atlas (the
     /// `Images.Sink` of a window): no copy of the atlas stays in memory.
-    pub fn uploadImage(ctx: *anyopaque, x: u32, y: u32, w: u32, h: u32, bgra: []const u8) void {
+    pub fn uploadImage(ctx: *anyopaque, side: u32, x: u32, y: u32, w: u32, h: u32, bgra: []const u8) void {
         const self: *Renderer = @ptrCast(@alignCast(ctx));
-        const side: objc.NSUInteger = @import("images.zig").size;
-        if (self.images_texture == null) {
-            const desc = objc.msg(objc.Object, objc.class("MTLTextureDescriptor"), "texture2DDescriptorWithPixelFormat:width:height:mipmapped:", .{ pixel_format, side, side, objc.NO });
-            self.images_texture = objc.msg(objc.Object, self.device, "newTextureWithDescriptor:", .{desc});
+        assert(x + w <= side and y + h <= side);
+        if (self.images_side != side) {
+            self.makeImagesTexture(side);
         } else if (x == 0 and y == 0) {
             self.waitIdle();
         }
@@ -135,19 +137,37 @@ pub const Renderer = struct {
 
     pub fn syncImages(self: *Renderer, im: *Images) void {
         if (im.sink != null or im.pixels.len == 0 or im.generation == self.images_generation) return;
-        const side: objc.NSUInteger = @import("images.zig").size;
-        if (self.images_texture == null) {
-            const desc = objc.msg(objc.Object, objc.class("MTLTextureDescriptor"), "texture2DDescriptorWithPixelFormat:width:height:mipmapped:", .{ pixel_format, side, side, objc.NO });
-            self.images_texture = objc.msg(objc.Object, self.device, "newTextureWithDescriptor:", .{desc});
-        }
+        const side: objc.NSUInteger = im.side;
+        assert(im.pixels.len == side * side * 4);
+        const fresh = self.images_side != im.side;
+        if (fresh) self.makeImagesTexture(im.side);
         const Region = extern struct { x: usize, y: usize, z: usize, w: usize, h: usize, d: usize };
         // Only the rows that changed, unless the texture is new.
-        const rows: [2]u32 = if (self.images_generation == std.math.maxInt(u64)) .{ 0, @intCast(side) } else im.dirty orelse .{ 0, 0 };
+        const rows: [2]u32 = if (fresh) .{ 0, im.side } else im.dirty orelse .{ 0, 0 };
         if (rows[1] > rows[0]) objc.msg(void, self.images_texture.?, "replaceRegion:mipmapLevel:withBytes:bytesPerRow:", .{
             Region{ .x = 0, .y = rows[0], .z = 0, .w = side, .h = rows[1] - rows[0], .d = 1 }, @as(objc.NSUInteger, 0), @as(*const anyopaque, im.pixels.ptr + @as(usize, rows[0]) * side * 4), side * 4,
         });
         im.dirty = null;
         self.images_generation = im.generation;
+    }
+
+    /// Lets the image atlas texture go (after `Images.shrink`): frames in
+    /// flight keep their own reference, and the next picture makes a new one.
+    pub fn releaseImages(self: *Renderer) void {
+        if (self.images_texture) |t| objc.release(t);
+        self.images_texture = null;
+        self.images_side = 0;
+        self.images_generation = std.math.maxInt(u64);
+    }
+
+    fn makeImagesTexture(self: *Renderer, side: u32) void {
+        assert(side > 0);
+        self.releaseImages();
+        const n: objc.NSUInteger = side;
+        const desc = objc.msg(objc.Object, objc.class("MTLTextureDescriptor"), "texture2DDescriptorWithPixelFormat:width:height:mipmapped:", .{ pixel_format, n, n, objc.NO });
+        self.images_texture = objc.msg(objc.Object, self.device, "newTextureWithDescriptor:", .{desc});
+        self.images_side = side;
+        assert(self.images_texture != null);
     }
 
     pub fn deinit(self: *Renderer) void {

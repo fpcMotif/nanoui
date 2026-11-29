@@ -7,11 +7,15 @@ const std = @import("std");
 const builtin = @import("builtin");
 const build_options = @import("build_options");
 const png_decode = @import("png_decode.zig");
+const assert = std.debug.assert;
 
 const portable = build_options.portable or !(builtin.os.tag == .macos or builtin.os.tag == .ios);
 const imageio = if (portable) void else @import("image.zig");
 
-pub const size: u32 = 2048;
+/// The atlas side it starts at and shrinks back to: 4 MB of BGRA.
+pub const min_size: u32 = 1024;
+/// The atlas side it grows to when a picture does not fit: 16 MB of BGRA.
+pub const max_size: u32 = 2048;
 /// The longest side a picture keeps.
 pub const max_side: u32 = 1024;
 const pad: u32 = 1;
@@ -41,7 +45,8 @@ const max_kept_bytes = 12 * 1024 * 1024;
 /// copy of the atlas is kept in memory (a window on Metal).
 pub const Sink = struct {
     ctx: *anyopaque,
-    upload: *const fn (ctx: *anyopaque, x: u32, y: u32, w: u32, h: u32, bgra: []const u8) void,
+    /// `side` is the atlas side: the texture is made again when it changes.
+    upload: *const fn (ctx: *anyopaque, side: u32, x: u32, y: u32, w: u32, h: u32, bgra: []const u8) void,
 };
 
 pub const SizedKey = struct {
@@ -88,7 +93,9 @@ pub const Images = struct {
     /// Rows of `pixels` changed since the GPU's copy was made.
     dirty: ?[2]u32 = null,
     sink: ?Sink = null,
-    /// BGRA, `size` × `size`; empty until a picture comes.
+    /// `min_size` until a picture does not fit, then `max_size` until `shrink`.
+    side: u32 = min_size,
+    /// BGRA, `side` × `side`; empty until a picture comes.
     pixels: []u8 = &.{},
     entries: std.AutoHashMapUnmanaged(SizedKey, KeptEntry) = .empty,
     frame: u64 = 0,
@@ -128,7 +135,20 @@ pub const Images = struct {
         im.frame +%= 1;
         im.decodes_left = 8;
         im.wants_frame = false;
-        if (im.shelf_y + im.shelf_h > size * 3 / 4) im.repackLive();
+        if (im.shelf_y + im.shelf_h > im.side * 3 / 4) im.repackLive();
+    }
+
+    /// Drops back to `min_size` while nothing is drawn (a hidden window), so
+    /// a picture that needed `max_size` does not hold 16 MB until it is shown
+    /// again. True when the side changed: the GPU's copy must be let go.
+    pub fn shrink(im: *Images) bool {
+        if (im.side == min_size) return false;
+        assert(im.side == max_size);
+        im.side = min_size;
+        im.freePixels();
+        im.empty();
+        assert(im.entries.count() == 0);
+        return true;
     }
 
     /// The picture `k`'s native dimensions (from `bytes` the first time), or null.
@@ -181,7 +201,7 @@ pub const Images = struct {
 
     /// The atlas as the CPU renderer reads it.
     pub fn pictures(im: *const Images) @import("raster.zig").Pictures {
-        return .{ .pixels = im.pixels, .size = if (im.pixels.len > 0) size else 0 };
+        return .{ .pixels = im.pixels, .size = if (im.pixels.len > 0) im.side else 0 };
     }
 
     pub fn key(name: []const u8) u64 {
@@ -209,6 +229,7 @@ pub const Images = struct {
             return null;
         };
         if (!im.fits(d.w, d.h)) im.repackLive();
+        if (!im.fits(d.w, d.h) and im.side < max_size) im.grow();
         const e = im.pack(d) catch return null;
         im.entries.put(im.gpa, sk, .{ .entry = e, .last_frame = im.frame }) catch {};
         return e;
@@ -235,11 +256,31 @@ pub const Images = struct {
             im.entries.put(im.gpa, sk, .{ .entry = e, .last_frame = im.frame }) catch break;
         }
     }
+    /// Moves to `max_size`: every entry's place changes, so the live ones are
+    /// packed again and this frame's earlier pictures are painted again.
+    fn grow(im: *Images) void {
+        assert(im.side == min_size);
+        im.side = max_size;
+        im.freePixels();
+        im.repackLive();
+        im.reset_during_frame = true;
+        assert(im.pixels.len == 0 or im.pixels.len == @as(usize, max_size) * max_size * 4);
+    }
+
+    fn freePixels(im: *Images) void {
+        if (im.pixels.len > 0) im.gpa.free(im.pixels);
+        im.pixels = &.{};
+        im.dirty = null;
+        im.generation +%= 1;
+    }
+
     fn pack(im: *Images, d: Decoded) !Entry {
+        const size = im.side;
         if (im.pixels.len == 0 and im.sink == null) {
             im.pixels = try im.gpa.alloc(u8, size * size * 4);
             @memset(im.pixels, 0);
         }
+        assert(im.sink != null or im.pixels.len == @as(usize, size) * size * 4);
         if (!im.fits(d.w, d.h)) {
             im.empty();
             im.reset_during_frame = true;
@@ -252,7 +293,7 @@ pub const Images = struct {
         const x = im.shelf_x;
         const y = im.shelf_y;
         if (im.sink) |sk| {
-            sk.upload(sk.ctx, x, y, d.w, d.h, d.bgra);
+            sk.upload(sk.ctx, size, x, y, d.w, d.h, d.bgra);
         } else for (0..d.h) |row| {
             const src = d.bgra[row * d.w * 4 ..][0 .. d.w * 4];
             @memcpy(im.pixels[((y + row) * size + x) * 4 ..][0 .. d.w * 4], src);
@@ -270,8 +311,8 @@ pub const Images = struct {
     }
 
     fn fits(im: *const Images, w: u32, h: u32) bool {
-        if (im.shelf_x + w + pad <= size) return im.shelf_y + @max(im.shelf_h, h) <= size;
-        return im.shelf_y + im.shelf_h + pad + h <= size;
+        if (im.shelf_x + w + pad <= im.side) return im.shelf_y + @max(im.shelf_h, h) <= im.side;
+        return im.shelf_y + im.shelf_h + pad + h <= im.side;
     }
 
     fn empty(im: *Images) void {
