@@ -230,7 +230,7 @@ test "without asking, a picture stays within the defaults and the atlas doesn't 
     try t.init(gpa, ui.View.init(&s, Big.view), .{ .width = 1280, .height = 40, .scale = 2 });
     defer t.deinit();
     t.frame();
-    try testing.expectEqual(images.size, t.text.images.side);
+    try testing.expectEqual(images.min_size, t.text.images.side);
     var it = t.text.images.entries.iterator();
     while (it.next()) |kv| try testing.expect(kv.key_ptr.side <= images.max_side);
 }
@@ -408,4 +408,74 @@ test "raw pixels validate their rows and preserve stride" {
     try testing.expectEqualSlices(u8, buf[16..24], im.pixels[im.side * 4 ..][0..8]);
     try testing.expect(im.info(images.Images.key("short"), .{ .pixels = .{ .bgra = buf[0..8], .width = 2, .height = 2 } }) == null);
     try testing.expect(im.info(images.Images.key("stride"), .{ .pixels = .{ .bgra = &buf, .width = 2, .height = 2, .stride = 4 } }) == null);
+}
+
+test "the atlas starts at min_size, doubles when live pictures do not fit, and shrink returns it" {
+    const gpa = testing.allocator;
+    var im: images.Images = .{ .gpa = gpa };
+    defer im.deinit();
+    const big = try gpa.alloc(u8, 600 * 600 * 4);
+    defer gpa.free(big);
+    @memset(big, 90);
+    const src: images.Source = .{ .pixels = .{ .bgra = big, .width = 600, .height = 600 } };
+
+    im.beginPaint();
+    const first = im.get(images.Images.key("first"), src, 600).?;
+    try testing.expectEqual(images.min_size, im.side);
+    try testing.expectEqual(@as(usize, images.min_size) * images.min_size * 4, im.pixels.len);
+    try testing.expect(!im.reset_during_frame);
+
+    const second = im.get(images.Images.key("second"), src, 600).?;
+    try testing.expectEqual(images.size, im.side);
+    try testing.expectEqual(@as(usize, images.size) * images.size * 4, im.pixels.len);
+    try testing.expect(im.reset_during_frame);
+    try testing.expectEqual(@as(usize, 2), im.entries.count());
+    const moved = im.get(images.Images.key("first"), src, 600).?;
+    try testing.expect(moved.uv[2] < first.uv[2]);
+    try testing.expect(second.uv[0] != moved.uv[0] or second.uv[1] != moved.uv[1]);
+    try testing.expectEqual(images.size, im.pictures().size);
+
+    try testing.expect(im.shrink());
+    try testing.expectEqual(images.min_size, im.side);
+    try testing.expectEqual(@as(usize, 0), im.pixels.len);
+    try testing.expectEqual(@as(usize, 0), im.entries.count());
+    try testing.expect(!im.shrink());
+
+    im.beginPaint();
+    _ = im.get(images.Images.key("first"), src, 600).?;
+    try testing.expectEqual(images.min_size, im.side);
+}
+
+test "the Metal image texture follows the atlas side and is let go on release" {
+    if (@import("build_options").portable or @import("builtin").os.tag != .macos) return;
+    const gpa = testing.allocator;
+    const small = [_]u8{ 1, 2, 3, 255, 1, 2, 3, 255, 1, 2, 3, 255, 1, 2, 3, 255 };
+    var s: Same = .{ .bgra = &small };
+    var t: ui.Tester = undefined;
+    try t.init(gpa, ui.View.init(&s, Same.view), .{ .width = 64, .height = 64, .scale = 1 });
+    defer t.deinit();
+    defer t.renderer.releaseImages();
+    const im = &t.text.images;
+    t.renderer.syncImages(im);
+    try testing.expectEqual(images.min_size, t.renderer.images_side);
+
+    const big = try gpa.alloc(u8, 600 * 600 * 4);
+    defer gpa.free(big);
+    @memset(big, 90);
+    const src: images.Source = .{ .pixels = .{ .bgra = big, .width = 600, .height = 600 } };
+    _ = im.get(images.Images.key("a"), src, 600).?;
+    _ = im.get(images.Images.key("b"), src, 600).?;
+    t.renderer.syncImages(im);
+    try testing.expectEqual(images.size, t.renderer.images_side);
+
+    try testing.expect(im.shrink());
+    t.renderer.releaseImages();
+    try testing.expect(t.renderer.images_texture == null);
+    try testing.expectEqual(@as(u32, 0), t.renderer.images_side);
+
+    im.sink = .{ .ctx = t.renderer, .upload = @TypeOf(t.renderer.*).uploadImage };
+    defer im.sink = null;
+    _ = im.get(images.Images.key("a"), src, 600).?;
+    try testing.expectEqual(images.min_size, t.renderer.images_side);
+    try testing.expect(t.renderer.images_texture != null);
 }

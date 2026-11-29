@@ -585,6 +585,7 @@ pub const Surface = struct {
             self.released = true;
             self.renderer.resize(.{ .w = 1, .h = 1 }, self.scale);
             self.text.images.trimDecoded();
+            if (self.text.images.shrink()) self.renderer.releaseImages();
             _ = self.ctx.arena.reset(.{ .retain_with_limit = 64 * 1024 });
         } else if (!was and self.is_visible) {
             if (self.released) {

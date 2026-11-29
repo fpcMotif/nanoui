@@ -161,6 +161,7 @@ pub const Renderer = struct {
     /// The picture atlas on the GPU (`metal_images.zig`).
     pub const uploadImage = metal_images.uploadImage;
     pub const syncImages = metal_images.syncImages;
+    pub const releaseImages = metal_images.releaseImages;
 
     pub fn deinit(self: *Renderer) void {
         if (self.images_texture) |t| objc.release(t);

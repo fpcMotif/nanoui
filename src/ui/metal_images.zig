@@ -37,6 +37,14 @@ fn makeImagesTexture(self: *Renderer, atlas_side: u32) void {
     self.images_generation = std.math.maxInt(u64);
 }
 
+pub fn releaseImages(self: *Renderer) void {
+    if (self.images_texture) |t| objc.release(t);
+    self.images_texture = null;
+    self.images_side = 0;
+    self.images_generation = std.math.maxInt(u64);
+    std.debug.assert(self.images_texture == null and self.images_side == 0);
+}
+
 pub fn syncImages(self: *Renderer, im: *Images) void {
     if (im.sink != null or im.pixels.len == 0 or im.generation == self.images_generation) return;
     const side: objc.NSUInteger = im.side;

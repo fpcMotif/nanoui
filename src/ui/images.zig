@@ -13,11 +13,14 @@ const png_decode = @import("png_decode.zig");
 const jpeg_decode = @import("jpeg_decode.zig");
 const gif_decode = @import("gif_decode.zig");
 
+const assert = std.debug.assert;
+
 const portable = build_options.portable or !(builtin.os.tag == .macos or builtin.os.tag == .ios);
 const imageio = if (portable) void else @import("image.zig");
 
 /// The atlas's side when nothing asks for more.
 pub const size: u32 = 2048;
+pub const min_size: u32 = 1024;
 /// The longest side a picture keeps when nothing asks for more.
 pub const max_side: u32 = 1024;
 const pad: u32 = 1;
@@ -107,7 +110,7 @@ pub const Images = struct {
     /// The largest texture the device takes (a renderer lowers it).
     device_side: u32 = 16384,
     /// The atlas's side now.
-    side: u32 = size,
+    side: u32 = min_size,
     /// Header dimensions per picture key (null: invalid image).
     headers: std.AutoHashMapUnmanaged(u64, ?Info) = .empty,
     /// Every picture decoded, by (key, target_side) (null: it can't be).
@@ -157,6 +160,19 @@ pub const Images = struct {
         im.decodes_left = 8;
         im.wants_frame = false;
         if (im.shelf_y + im.shelf_h > im.side * 3 / 4 and im.hasStale()) im.repackLive();
+    }
+
+    pub fn shrink(im: *Images) bool {
+        if (im.side <= min_size) return false;
+        if (im.pixels.len > 0) im.gpa.free(im.pixels);
+        im.pixels = &.{};
+        im.dirty = null;
+        im.generation +%= 1;
+        im.side = min_size;
+        im.empty();
+        assert(im.entries.count() == 0);
+        assert(im.pixels.len == 0);
+        return true;
     }
 
     /// The picture `k`'s native dimensions, from its source the first time.
