@@ -551,8 +551,8 @@ const Job = struct {
                     const x = j.x orelse 0;
                     const y = j.y orelse 0;
                     rect = .{ .origin = .{ .x = x, .y = y }, .size = .{
-                        .width = j.width orelse rect.size.width - x,
-                        .height = j.height orelse rect.size.height - y,
+                        .width = j.width orelse (rect.size.width - x),
+                        .height = j.height orelse (rect.size.height - y),
                     } };
                     if (rect.size.width < 1 or rect.size.height < 1) return j.fail("The region is empty.", .{});
                 }

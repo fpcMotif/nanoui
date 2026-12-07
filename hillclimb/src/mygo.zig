@@ -24,7 +24,7 @@ fn env(init: std.process.Init, extra: []const [2][]const u8) !std.process.Enviro
 fn exec(init: std.process.Init, argv: []const []const u8, cwd: []const u8, map: *const std.process.Environ.Map) ![]u8 {
     const r = try std.process.run(init.gpa, init.io, .{ .argv = argv, .cwd = .{ .path = cwd }, .environ_map = map });
     defer init.gpa.free(r.stderr);
-    if (!r.term.success()) {
+    if (!r.term.eql(.success)) {
         std.debug.print("{s}\n", .{r.stderr});
         init.gpa.free(r.stdout);
         return error.CommandFailed;

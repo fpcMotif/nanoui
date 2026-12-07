@@ -325,7 +325,7 @@ test "selectors: specificity" {
     const Case = struct { s: []const u8, want: u32 };
     const v = struct {
         fn f(x: u32, y: u32, z: u32) u32 {
-            return x << 16 | y << 8 | z;
+            return (x << 16) | (y << 8) | z;
         }
     }.f;
     const cases = [_]Case{

@@ -2,7 +2,7 @@
     .name = .nanoui,
     .version = "0.14.13",
     .fingerprint = 0xd93ac916310aedc1,
-    .minimum_zig_version = "0.17.0",
+    .minimum_zig_version = "0.18.0-dev.1385+f20d3fbca",
     .dependencies = .{
         // HTTP where the system has no client nanoui uses (Linux, Windows):
         // fetched only for those targets.

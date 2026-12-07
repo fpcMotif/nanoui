@@ -331,7 +331,7 @@ pub const Db = struct {
             db.cache_broken = true;
             return;
         };
-        defer walker.deinit();
+        defer walker.deinit(db.io);
         while (true) {
             const next = walker.next(db.io) catch {
                 db.cache_broken = true;

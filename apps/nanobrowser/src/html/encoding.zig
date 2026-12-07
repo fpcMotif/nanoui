@@ -162,7 +162,7 @@ fn fromUtf16(arena: Allocator, bytes: []const u8, big: bool) Allocator.Error![]c
 fn unit(b: []const u8, i: usize, big: bool) u16 {
     const hi: u16 = if (big) b[i] else b[i + 1];
     const lo: u16 = if (big) b[i + 1] else b[i];
-    return hi << 8 | lo;
+    return (hi << 8) | lo;
 }
 
 fn decodeAs(arena: Allocator, bytes: []const u8, enc: Enc) Allocator.Error![]const u8 {

@@ -62,7 +62,7 @@ pub fn retainLayouts(_: *TextSystem) void {}
 
 fn cutKey(s: []const u8, style: types.TextStyle, zoom: f32, room: f32, mode: u2) u64 {
     const q_room: u64 = @intFromFloat(@round(@max(0, @min(room, 1e6)) * 2.0));
-    const extra: u64 = (q_room << 2) | @as(u64, mode) | (@as(u64, @as(u32, @bitCast(zoom))) << 32) ^ 0x5452_554e_4341_5445;
+    const extra: u64 = ((q_room << 2) | @as(u64, mode) | (@as(u64, @as(u32, @bitCast(zoom))) << 32)) ^ 0x5452_554e_4341_5445;
     return TextSystem.key(s, style, extra);
 }
 

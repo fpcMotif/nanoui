@@ -325,7 +325,7 @@ pub const Browser = struct {
             .none, .typed => {},
             .dismiss => b.address_open = false,
             .go => |typed| {
-                const url = search.destination(b.gpa, typed, b.engine, b.search_base) catch return orelse {
+                const url = (search.destination(b.gpa, typed, b.engine, b.search_base) catch return) orelse {
                     b.box.refuse(c.time);
                     return;
                 };

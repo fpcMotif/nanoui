@@ -12,7 +12,7 @@ const Object = @import("object.zig").Object;
 const Vm = @import("vm.zig").Vm;
 const Error = @import("vm.zig").Error;
 
-pub const PropFlags = packed struct(u8) {
+pub const PropFlags = bitpack struct(u8) {
     writable: bool = true,
     enumerable: bool = true,
     configurable: bool = true,

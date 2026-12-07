@@ -74,7 +74,7 @@ fn scroll(s: *State, c: *ui.Context) void {
         defer ui.end(c);
         ui.textf(c, .{ .size = 13 }, "Row {d} — a line of a long list", .{i});
         ui.spacer(c);
-        ui.textf(c, .{ .size = 12 }, "{d}", .{i * 7 % 100});
+        ui.textf(c, .{ .size = 12 }, "{d}", .{(i * 7) % 100});
     }
 }
 
@@ -88,7 +88,7 @@ fn list(s: *State, c: *ui.Context) void {
         defer ui.end(c);
         ui.textf(c, .{ .size = 13 }, "Row {d} — a line of a long list", .{i});
         ui.spacer(c);
-        ui.textf(c, .{ .size = 12 }, "{d}", .{i * 7 % 100});
+        ui.textf(c, .{ .size = 12 }, "{d}", .{(i * 7) % 100});
     }
     it.end();
 }

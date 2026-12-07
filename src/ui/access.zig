@@ -223,7 +223,7 @@ pub const top_heading_size: f32 = 28;
 pub fn tree(c: *Context, arena: std.mem.Allocator, out: *std.ArrayList(Element)) !void {
     const nodes = c.nodes.items;
     if (nodes.len == 0) return;
-    const Flag = packed struct { claimed: bool = false, hidden: bool = false };
+    const Flag = bitpack struct { claimed: bool = false, hidden: bool = false };
     const flags = try arena.alloc(Flag, nodes.len);
     const clips = try arena.alloc(types.Rect, nodes.len);
     // The published container (`holdsElements`) each box is inside, 0 when none.

@@ -107,7 +107,7 @@ fn find(a: std.mem.Allocator, io: std.Io, root: []const u8, name: []const u8) !?
     var dir = try std.Io.Dir.cwd().openDir(io, root, .{ .iterate = true });
     defer dir.close(io);
     var walker = try dir.walk(a);
-    defer walker.deinit();
+    defer walker.deinit(io);
     while (try walker.next(io)) |e| {
         if (e.kind == .file and std.mem.eql(u8, e.basename, name)) return try std.fs.path.join(a, &.{ root, e.path });
     }
@@ -176,7 +176,7 @@ pub fn relaunch(u: *Updater) void {
 
 fn run(a: std.mem.Allocator, io: std.Io, argv: []const []const u8) ![]const u8 {
     const r = try std.process.run(a, io, .{ .argv = argv, .stdout_limit = .limited(1 << 20), .stderr_limit = .limited(1 << 20) });
-    if (!r.term.success()) return error.CommandFailed;
+    if (!r.term.eql(.success)) return error.CommandFailed;
     return r.stdout;
 }
 

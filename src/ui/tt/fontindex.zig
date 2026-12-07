@@ -155,7 +155,7 @@ pub fn write(gpa: std.mem.Allocator, io: std.Io, cache_path: []const u8, scope: 
         c.u8v(face.style.family_len);
         c.bytes(face.style.family[0..face.style.family_len]);
         c.u16v(face.style.weight);
-        c.u8v(@as(u8, @intFromBool(face.style.italic)) | @as(u8, @intFromBool(face.style.mono)) << 1 | @as(u8, @intFromBool(face.style.variable)) << 2);
+        c.u8v(@as(u8, @intFromBool(face.style.italic)) | (@as(u8, @intFromBool(face.style.mono)) << 1) | (@as(u8, @intFromBool(face.style.variable)) << 2));
         c.i128v(face.mtime);
         c.u64v(face.size);
     }

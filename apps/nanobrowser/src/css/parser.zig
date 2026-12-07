@@ -236,7 +236,7 @@ const P = struct {
         }.f;
         const end = try p.prelude(true);
         const pre = trim(p.temp.items[mark..]);
-        if (end == .rbrace or end == .eof and pre.len == 0) return;
+        if (end == .rbrace or (end == .eof and pre.len == 0)) return;
         if (is(name, "charset") or is(name, "namespace")) {
             if (end == .lbrace) try p.skipBlock();
             return;

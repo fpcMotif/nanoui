@@ -14,7 +14,7 @@ const main = @import("main.zig");
 const scenes = @import("scenes.zig");
 
 /// What Clay's measure function reads: nanoui's text system.
-const TextSystem = @FieldType(ui.Tester, "text");
+const TextSystem = @typeInfo(@FieldType(ui.Tester, "text")).pointer.child;
 var text_system: *TextSystem = undefined;
 
 fn measure(s: c.Clay_StringSlice, config: [*c]c.Clay_TextElementConfig, _: ?*anyopaque) callconv(.c) c.Clay_Dimensions {
@@ -139,7 +139,7 @@ fn row(arena: std.mem.Allocator, i: usize) void {
     text(arena, 13, "Row {d} \u{2014} a line of a long list", .{i});
     open(.{ .layout = .{ .sizing = .{ .width = grow(), .height = fit() } } });
     close();
-    text(arena, 12, "{d}", .{i * 7 % 100});
+    text(arena, 12, "{d}", .{(i * 7) % 100});
     close();
 }
 
@@ -153,7 +153,7 @@ pub fn run(gpa: std.mem.Allocator, scene: scenes.Scene, frames: usize) !main.Res
         fn v(_: *u8, _: *ui.Context) void {}
     }.v), .{ .width = main.width, .height = main.height, .scale = main.scale });
     defer t.deinit();
-    text_system = &t.text;
+    text_system = t.text;
 
     c.Clay_SetMaxElementCount(16384);
     const size = c.Clay_MinMemorySize();

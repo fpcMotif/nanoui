@@ -397,7 +397,7 @@ fn str(v: std.json.Value, k: []const u8) []const u8 {
 pub fn clockText(c: *ui.Context, s: *App, after_min: f64) ?[]const u8 {
     const now = s.live.clock() orelse return null;
     const t: u32 = @intFromFloat(@mod(now + after_min * 60, 86400));
-    return c.print("{d:0>2}:{d:0>2}", .{ t / 3600, t / 60 % 60 });
+    return c.print("{d:0>2}:{d:0>2}", .{ t / 3600, (t / 60) % 60 });
 }
 
 pub const view = @import("journey_view.zig").view;

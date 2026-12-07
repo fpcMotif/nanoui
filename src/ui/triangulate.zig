@@ -86,7 +86,7 @@ fn isEar(points: []const Point, prev: []const u32, next: []const u32, a: u32, b:
     var k = next[p];
     while (k != a) : (k = next[k]) {
         const q = points[k];
-        if (q.x == pa.x and q.y == pa.y or q.x == pb.x and q.y == pb.y or q.x == pp.x and q.y == pp.y) continue;
+        if ((q.x == pa.x and q.y == pa.y) or (q.x == pb.x and q.y == pb.y) or (q.x == pp.x and q.y == pp.y)) continue;
         if (side * cross(pa, pb, q) >= 0 and side * cross(pb, pp, q) >= 0 and side * cross(pp, pa, q) >= 0) return false;
     }
     _ = prev;

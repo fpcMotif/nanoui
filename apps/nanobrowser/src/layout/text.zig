@@ -330,7 +330,7 @@ fn addWord(b: *Builder, data: []const u8, from: usize, node: ?*@import("../dom.z
             cut = isCjk(decode(data[next .. next + nn])) and !isCloser(decode(data[next .. next + nn]));
         }
         i = next;
-        if (cut and wraps or drop > 0) {
+        if ((cut and wraps) or drop > 0) {
             const stop = i - drop;
             if (stop > start) try wordPiece(b, data[start..stop], start, node, s, owner, font, plain, spacing * chars, wraps and cut);
             if (drop > 0 and wraps) try b.out.append(c.arena, .{ .tag = .opp, .box = owner, .style = s });
@@ -430,7 +430,7 @@ fn transformed(c: *Ctx, raw: []const u8, t: css.TextTransform, word_start: *bool
                 if (m == n) @memcpy(bytes, buf[0..m]);
             }
         }
-        word_start.* = isSpace(out[i]) or out[i] == '-' or out[i] == '(' or out[i] == '"' or out[i] == '\'' and word_start.*;
+        word_start.* = isSpace(out[i]) or out[i] == '-' or out[i] == '(' or out[i] == '"' or (out[i] == '\'' and word_start.*);
         i += n;
     }
     return out;

@@ -37,6 +37,7 @@ pub fn build(b: *std.Build) void {
         // translated for Zig, and compiled with its implementation.
         const clay = b.dependency("clay", .{});
         const clay_c = b.addTranslateC(.{ .root_source_file = clay.path("clay.h"), .target = target, .optimize = optimize });
+        clay_c.defineCMacro("CLAY_DISABLE_SIMD", null);
         exe.root_module.addImport("clay", clay_c.createModule());
         exe.root_module.addCSourceFile(.{ .file = clay.path("clay.h"), .flags = &.{ "-DCLAY_IMPLEMENTATION", "-O3" }, .language = .c });
     }

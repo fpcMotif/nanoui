@@ -2,7 +2,7 @@
     .name = .nanocua,
     .version = "0.1.0",
     .fingerprint = 0xe266b3446ce40614,
-    .minimum_zig_version = "0.17.0",
+    .minimum_zig_version = "0.18.0-dev.1385+f20d3fbca",
     .dependencies = .{
         .nanoui = .{ .path = "../.." },
     },

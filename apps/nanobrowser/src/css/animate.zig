@@ -401,7 +401,7 @@ pub const Animator = struct {
         while (it.next()) |sp| {
             const s = sp.*;
             for (s.animations.items) |*an| {
-                if (an.done or an.paused_at != null or an.spec.duration <= 0 and an.began) continue;
+                if (an.done or an.paused_at != null or (an.spec.duration <= 0 and an.began)) continue;
                 const t = now - an.start - an.spec.delay;
                 if (t < 0) want(&p, @floatCast(-t)) else p.frames = true;
             }

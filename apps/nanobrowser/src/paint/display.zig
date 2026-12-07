@@ -506,7 +506,7 @@ pub const Builder = struct {
         }
         // Inline-level things that hold their own flow paint as one, with
         // the inline content around them.
-        if (st.isInlineLevel() and st.display != .inline_ or x.kind == .replaced or x.kind == .control) {
+        if ((st.isInlineLevel() and st.display != .inline_) or x.kind == .replaced or x.kind == .control) {
             try layer.inlines.appendSlice(b.arena, try b.unit(x, at, layer.stacked));
             return;
         }

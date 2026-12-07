@@ -62,7 +62,7 @@ pub const Class = enum(u8) {
     wrap_iter,
 };
 
-pub const Flags = packed struct(u16) {
+pub const Flags = bitpack struct(u16) {
     extensible: bool = true,
     callable: bool = false,
     constructor: bool = false,

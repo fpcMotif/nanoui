@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
-          version: 0.17.0
+          version: 0.18.0-dev.1385+f20d3fbca
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
-          version: 0.17.0
+          version: 0.18.0-dev.1385+f20d3fbca
       - run: sh tools/check-snapshot.sh HEAD
       - run: sh tools/test-hooks.sh
       - run: zig build test
@@ -94,7 +94,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
-          version: 0.17.0
+          version: 0.18.0-dev.1385+f20d3fbca
       - run: sh tools/test-hooks.sh
       - name: GTK, WebKitGTK, Mesa's OpenGL and OpenGL ES (llvmpipe), fonts and a virtual display
         run: |
@@ -165,7 +165,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: mlugg/setup-zig@v2
         with:
-          version: 0.17.0
+          version: 0.18.0-dev.1385+f20d3fbca
       - name: Snapshot checks in Git Bash
         shell: bash
         run: sh tools/check-snapshot.sh HEAD

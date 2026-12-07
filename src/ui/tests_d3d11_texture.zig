@@ -18,8 +18,8 @@ fn card(comptime cw: usize, comptime ch: usize) [cw * ch * 4]u8 {
         const i = (y * cw + x) * 4;
         const white = x >= 4 and x < 20 and y >= 4 and y < 20;
         const stripe = y >= ch - 6;
-        px[i + 0] = if (white) 255 else if (stripe) 40 else @intCast(x * 4 % 256);
-        px[i + 1] = if (white) 255 else if (stripe) 40 else @intCast(y * 5 % 256);
+        px[i + 0] = if (white) 255 else if (stripe) 40 else @intCast((x * 4) % 256);
+        px[i + 1] = if (white) 255 else if (stripe) 40 else @intCast((y * 5) % 256);
         px[i + 2] = if (white) 255 else if (stripe) 60 else 200;
         px[i + 3] = if (stripe) 128 else 255;
     };

@@ -86,7 +86,7 @@ fn computeFontHash(font: Font) u64 {
         (@as(u64, font.stretch) << 24) |
         (bits << 32);
     const h = if (font.family.len == 0)
-        flags *% 0x9E3779B97F4A7C15 ^ 0xBF58476D1CE4E5B9
+        (flags *% 0x9E3779B97F4A7C15) ^ 0xBF58476D1CE4E5B9
     else
         std.hash.Wyhash.hash(flags, font.family);
     return if (h == 0) 1 else h;

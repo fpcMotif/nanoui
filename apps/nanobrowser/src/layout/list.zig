@@ -92,7 +92,7 @@ pub fn place(c: *Ctx, b: *Box) Error!void {
     const m = c.metrics(font);
     const left = ctx.bpLeft(b);
     const half = (c.lineHeight(s) - m.ascent - m.descent) / 2;
-    const base = b.lay.first_baseline orelse ctx.bpTop(b) + half + m.ascent;
+    const base = b.lay.first_baseline orelse ((ctx.bpTop(b) + half) + m.ascent);
     const gap: f32 = if (b.lay.marker_no_gap) 0 else gapOf(owner);
     if (b.lay.marker_text.len > 0) {
         const w = c.width(b.lay.marker_text, font);

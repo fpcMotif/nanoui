@@ -47,7 +47,7 @@ const Writer = struct {
         var i = len;
         while (i > 0) {
             i -= 1;
-            w.bits = w.bits << 1 | ((value >> i) & 1);
+            w.bits = (w.bits << 1) | ((value >> i) & 1);
             w.count += 1;
             if (w.count == 8) try w.byte();
         }
@@ -131,7 +131,7 @@ fn build(spec: Spec) ![]u8 {
     var vmax: u32 = 1;
     for (spec.comps, 0..) |c, i| {
         sof[6 + i * 3] = c.id;
-        sof[7 + i * 3] = c.h << 4 | c.v;
+        sof[7 + i * 3] = (c.h << 4) | c.v;
         sof[8 + i * 3] = 0;
         hmax = @max(hmax, c.h);
         vmax = @max(vmax, c.v);
@@ -154,7 +154,7 @@ fn build(spec: Spec) ![]u8 {
         const tail = sos[1 + spec.comps.len * 2 ..][0..3];
         tail[0] = 0;
         tail[1] = if (spec.progressive) 0 else 63;
-        tail[2] = pass[0] << 4 | pass[1];
+        tail[2] = (pass[0] << 4) | pass[1];
         try segment(&out, 0xDA, sos[0 .. 4 + spec.comps.len * 2]);
 
         var w: Writer = .{ .list = &out };

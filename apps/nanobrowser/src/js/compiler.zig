@@ -336,7 +336,7 @@ pub fn finish(c: *C, name: *JSString, start: u32, end: u32, length: u32) Error!*
         .is_arrow = f.is_arrow,
         .is_async = f.is_async,
         .is_generator = f.is_generator,
-        .has_prototype = !f.is_arrow and !f.is_method and (!f.is_async or f.is_generator) or (f.is_method and f.is_generator),
+        .has_prototype = (!f.is_arrow and !f.is_method and (!f.is_async or f.is_generator)) or (f.is_method and f.is_generator),
         .is_class_ctor = f.is_class_ctor,
         .is_derived = f.is_derived,
         .coerce_this = !f.strict and c.fi.uses_this and !f.is_arrow,

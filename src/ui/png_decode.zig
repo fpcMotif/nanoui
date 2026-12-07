@@ -291,6 +291,6 @@ fn adler(data: []const u8) [4]u8 {
         b = (b + a) % 65521;
     }
     var out: [4]u8 = undefined;
-    std.mem.writeInt(u32, &out, b << 16 | a, .big);
+    std.mem.writeInt(u32, &out, (b << 16) | a, .big);
     return out;
 }

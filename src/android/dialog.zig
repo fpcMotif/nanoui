@@ -246,7 +246,7 @@ pub fn message(opts: MessageOptions) MessageResult {
     var checked = false;
     if (answer != null and r.check_view != null and onJava(&r, read)) checked = r.checked;
     // Canceled, or not shown: as a dialog closed without a choice.
-    return .{ .button = answer orelse labels.len - 1, .checked = checked };
+    return .{ .button = answer orelse (labels.len - 1), .checked = checked };
 }
 
 var picker_open = false;
