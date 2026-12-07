@@ -13,7 +13,7 @@ mb() { du -sm "$@" 2>/dev/null | awk '{s+=$1} END {print s}'; }
 edit() { if sed --version >/dev/null 2>&1; then sed -i "$@"; else sed -i '' "$@"; fi; }
 
 echo "== mygo examples/counter-native"
-git clone -q --depth 1 https://github.com/egoist/mygo "$B/mygo"
+git clone -q --depth 1 --branch v1.0.0-beta.2 https://github.com/egoist/mygo "$B/mygo"
 cd "$B/mygo"
 export GOTOOLCHAIN=auto GOCACHE="$B/gocache"
 go mod download

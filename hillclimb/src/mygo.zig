@@ -8,6 +8,8 @@ const scenes = @import("scenes.zig");
 const clone = ".mygo";
 const binary = "out/mygo.test";
 const url = "https://github.com/egoist/mygo.git";
+const tag = "v1.0.0-beta.2";
+const stale_helper = clone ++ "/internal/gpu/metal/zz_nanoui_hillclimb.go";
 
 pub var ready = false;
 
@@ -42,9 +44,17 @@ pub fn build(init: std.process.Init) !void {
     var map = try env(init, &.{});
     defer map.deinit();
     cwd.access(init.io, clone, .{}) catch {
-        init.gpa.free(try exec(init, &.{ "git", "clone", "--depth", "1", url, clone }, ".", &map));
+        init.gpa.free(try exec(init, &.{ "git", "clone", "--depth", "1", "--branch", tag, url, clone }, ".", &map));
     };
-    try copy(init, "mygo/zz_nanoui_hillclimb.go", clone ++ "/internal/gpu/metal/zz_nanoui_hillclimb.go");
+    const checkout = [_][]const u8{ "git", "checkout", "-q", tag };
+    if (exec(init, &checkout, clone, &map)) |out| init.gpa.free(out) else |_| {
+        init.gpa.free(try exec(init, &.{ "git", "fetch", "-q", "--depth", "1", "origin", "tag", tag }, clone, &map));
+        init.gpa.free(try exec(init, &checkout, clone, &map));
+    }
+    cwd.deleteFile(init.io, stale_helper) catch |err| switch (err) {
+        error.FileNotFound => {},
+        else => return err,
+    };
     try copy(init, "mygo/zz_nanoui_hillclimb_test.go", clone ++ "/ui/zz_nanoui_hillclimb_test.go");
     try cwd.createDirPath(init.io, "out");
     init.gpa.free(try exec(init, &.{ "go", "test", "-c", "-tags", "nanoui_hillclimb", "-o", "../" ++ binary, "./ui" }, clone, &map));

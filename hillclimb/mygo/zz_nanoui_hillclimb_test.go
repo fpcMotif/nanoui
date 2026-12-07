@@ -19,24 +19,16 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/internal/gpu/metal"
-	"github.com/egoist/mygo/internal/scene"
+	"github.com/egoist/mygo/style"
 )
-
-// hcHost is the headless host, keeping each frame's scene instead of
-// rasterizing it on the CPU.
-type hcHost struct {
-	*headless
-	scene *scene.Scene
-}
-
-func (h *hcHost) present(s *scene.Scene) { h.scene = s }
 
 var (
-	hcTime  float32
-	hcFrame int
+	hcTime  = NewSignal(float32(0))
+	hcFrame = NewSignal(0)
+	hcRows  *ListElement[int, int]
 )
 
-func hcView(name string) func(c *Context) {
+func hcView(name string) func() {
 	switch name {
 	case "boxes":
 		return hcBoxes
@@ -51,30 +43,34 @@ func hcView(name string) func(c *Context) {
 	}
 }
 
-func hcBoxes(c *Context) {
-	t := hcTime
-	Column(c).Fill().Padding(10).Gap(4).Children(func() {
+func hcBoxes() {
+	Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(10), style.Gap(4)).Children(func() {
 		for r := 0; r < 20; r++ {
-			Row(c).Gap(4).Children(func() {
+			Row().Style(style.Gap(4)).Children(func() {
 				for col := 0; col < 30; col++ {
 					i := float32(r*30 + col)
-					Box(c).Size(24, 24).Radius(6).Background(hcHSL(float32(math.Mod(float64(t*60+i*3), 360)))).
-						Shadow(0, 2, 4, 0, RGBA(0, 0, 0, 0.2)).
-						Translate(0, 6*float32(math.Sin(float64(t*3+i*0.1))))
+					Box().Style(
+						style.Width(24), style.Height(24), style.Radius(6),
+						style.Background(func() style.Color {
+							return hcHSL(float32(math.Mod(float64(hcTime.Get()*60+i*3), 360)))
+						}),
+						style.Shadow(style.BoxShadow{Y: 2, Blur: 4, Color: style.RGBA(0, 0, 0, 0.2)}),
+						style.Y(func() float32 { return 6 * float32(math.Sin(float64(hcTime.Get()*3+i*0.1))) }),
+					)
 				}
 			})
 		}
 	})
 }
 
-func hcText(c *Context) {
-	Column(c).Fill().Padding(10).Gap(6).Children(func() {
+func hcText() {
+	Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(10), style.Gap(6)).Children(func() {
 		for r := 0; r < 15; r++ {
-			Row(c).Gap(4).Children(func() {
+			Row().Style(style.Gap(4)).Children(func() {
 				for col := 0; col < 20; col++ {
 					i := r*20 + col
-					Box(c).Width(40).Children(func() {
-						Text(c, strconv.Itoa((hcFrame*7+i*13)%10000)).FontSize(13)
+					Box().Style(style.Width(40)).Children(func() {
+						Text(func() string { return strconv.Itoa((hcFrame.Get()*7 + i*13) % 10000) }).Style(style.FontSize(13))
 					})
 				}
 			})
@@ -82,53 +78,56 @@ func hcText(c *Context) {
 	})
 }
 
-func hcScroll(c *Context) {
+func hcScroll() {
 	const rowH, rows = 28, 1000
-	offset := float32(math.Mod(float64(hcTime*600), rowH*rows-640))
-	Box(c).Fill().Clip().Children(func() {
-		Column(c).Translate(0, -offset).Children(func() {
+	Box().Style(style.Width(style.Fill), style.Height(style.Fill), style.Overflow(style.Clip)).Children(func() {
+		Column().Style(style.Y(func() float32 {
+			return -float32(math.Mod(float64(hcTime.Get()*600), rowH*rows-640))
+		})).Children(func() {
 			for i := 0; i < rows; i++ {
-				Row(c).Height(rowH).Padding(0, 12).Gap(8).Children(func() {
-					Text(c, "Row "+strconv.Itoa(i)+" — a line of a long list").FontSize(13)
-					Spacer(c)
-					Text(c, strconv.Itoa(i*7%100)).FontSize(12)
+				Row().Style(style.Height(rowH), style.Padding(0, 12), style.Gap(8)).Children(func() {
+					Text("Row " + strconv.Itoa(i) + " — a line of a long list").Style(style.FontSize(13))
+					Spacer()
+					Text(strconv.Itoa(i * 7 % 100)).Style(style.FontSize(12))
 				})
 			}
 		})
 	})
 }
 
-var hcListState ListState
-
 // hcList is a virtual list of 100 000 rows, scrolled to another row each frame.
-func hcList(c *Context) {
+func hcList() {
 	const rows = 100_000
-	hcListState.ScrollTo((hcFrame*3)%(rows-40), Start)
-	List(c, &hcListState, rows, func(i int) {
-		Row(c).Height(28).Padding(0, 12).Gap(8).Children(func() {
-			Text(c, "Row "+strconv.Itoa(i)+" — a line of a long list").FontSize(13)
-			Spacer(c)
-			Text(c, strconv.Itoa(i*7%100)).FontSize(12)
+	items := make([]int, rows)
+	for i := range items {
+		items[i] = i
+	}
+	hcRows = List(items, func(i int) int { return i }, func(i int, _ ListRow) {
+		Row().Style(style.Height(28), style.Padding(0, 12), style.Gap(8)).Children(func() {
+			Text("Row " + strconv.Itoa(i) + " — a line of a long list").Style(style.FontSize(13))
+			Spacer()
+			Text(strconv.Itoa(i * 7 % 100)).Style(style.FontSize(12))
 		})
-	}).Fill()
+	}).RowHeight(28).Style(style.Width(style.Fill), style.Height(style.Fill))
 }
 
-func hcDashboard(c *Context) {
-	t := hcTime
-	Column(c).Fill().Padding(16).Gap(12).Children(func() {
+func hcDashboard() {
+	Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(16), style.Gap(12)).Children(func() {
 		for r := 0; r < 3; r++ {
-			Row(c).Gap(12).Children(func() {
+			Row().Style(style.Gap(12)).Children(func() {
 				for col := 0; col < 4; col++ {
 					i := r*4 + col
-					v := 0.5 + 0.5*float32(math.Sin(float64(t*2+float32(i))))
-					Column(c).Width(200).Padding(14).Gap(8).Radius(12).Background(RGB(255, 255, 255)).
-						Shadow(0, 4, 16, 0, RGBA(0, 0, 0, 0.12)).Children(func() {
-						Text(c, "Metric "+strconv.Itoa(i)).FontSize(13)
-						Text(c, strconv.Itoa(int(v*1000))).FontSize(28).Bold()
-						Box(c).Size(172, 6).Radius(3).Background(RGB(224, 224, 229)).Children(func() {
-							Box(c).Size(172*v, 6).Radius(3).Background(RGB(10, 132, 255))
+					v := func() float32 { return 0.5 + 0.5*float32(math.Sin(float64(hcTime.Get()*2+float32(i)))) }
+					Column().Style(
+						style.Width(200), style.Padding(14), style.Gap(8), style.Radius(12), style.Background(style.RGB(255, 255, 255)),
+						style.Shadow(style.BoxShadow{Y: 4, Blur: 16, Color: style.RGBA(0, 0, 0, 0.12)}),
+					).Children(func() {
+						Text("Metric " + strconv.Itoa(i)).Style(style.FontSize(13))
+						Text(func() string { return strconv.Itoa(int(v() * 1000)) }).Style(style.FontSize(28), style.FontWeight(style.Bold))
+						Box().Style(style.Width(172), style.Height(6), style.Radius(3), style.Background(style.RGB(224, 224, 229))).Children(func() {
+							Box().Style(style.Width(func() float32 { return 172 * v() }), style.Height(6), style.Radius(3), style.Background(style.RGB(10, 132, 255)))
 						})
-						Text(c, "updated "+strconv.Itoa(hcFrame%60)+"s ago").FontSize(11)
+						Text(func() string { return "updated " + strconv.Itoa(hcFrame.Get()%60) + "s ago" }).Style(style.FontSize(11))
 					})
 				}
 			})
@@ -136,14 +135,14 @@ func hcDashboard(c *Context) {
 	})
 }
 
-func hcHSL(h float32) Color {
-	s, l := float32(0.7), float32(0.55)
+func hcHSL(h float32) style.Color {
+	sat, l := float32(0.7), float32(0.55)
 	f := func(n float32) uint8 {
 		k := float32(math.Mod(float64(n+h/30), 12))
-		a := s * min(l, 1-l)
+		a := sat * min(l, 1-l)
 		return uint8(255 * (l - a*max(-1, min(min(k-3, 9-k), 1))))
 	}
-	return RGB(f(0), f(8), f(4))
+	return style.RGB(f(0), f(8), f(4))
 }
 
 func cpuNow() time.Duration {
@@ -153,15 +152,15 @@ func cpuNow() time.Duration {
 }
 
 func median(xs []float64) float64 {
-	s := slices.Clone(xs)
-	slices.Sort(s)
-	return s[len(s)/2]
+	sorted := slices.Clone(xs)
+	slices.Sort(sorted)
+	return sorted[len(sorted)/2]
 }
 
 func p95(xs []float64) float64 {
-	s := slices.Clone(xs)
-	slices.Sort(s)
-	return s[len(s)*95/100]
+	sorted := slices.Clone(xs)
+	slices.Sort(sorted)
+	return sorted[len(sorted)*95/100]
 }
 
 func TestNanouiHillclimb(t *testing.T) {
@@ -171,11 +170,8 @@ func TestNanouiHillclimb(t *testing.T) {
 		frames = 300
 	}
 	const w, h, scale = 900, 640, 2
-	host := &hcHost{headless: &headless{w: w, h: h, scale: scale}}
-	now := time.Unix(0, 0)
-	rt := newRuntime(func(c *context) { hcView(name)(makeContext(c)) }, host)
-	rt.clock = func() time.Time { return now }
-	host.clock = rt.clock
+	tt := NewTester(hcView(name), w, h)
+	tt.SetScale(scale)
 	off, err := metal.NewOffscreen(w*scale, h*scale)
 	if err != nil {
 		t.Skip("no Metal:", err)
@@ -188,19 +184,21 @@ func TestNanouiHillclimb(t *testing.T) {
 		if i == warmup {
 			cpu0 = cpuNow()
 		}
-		hcFrame = i
-		hcTime = float32(i) / 120
-		now = time.Unix(0, 0).Add(time.Duration(i) * time.Second / 120)
 		t0 := time.Now()
-		rt.runFrame()
+		hcFrame.Set(i)
+		hcTime.Set(float32(i) / 120)
+		if hcRows != nil {
+			hcRows.ScrollTo((i*3)%(100_000-40), style.Start)
+		}
+		tt.Frame()
 		ft := time.Since(t0)
-		enc, gpu, err := off.Frame(host.scene)
+		gpu, err := off.Render(tt.scene())
 		if err != nil {
 			t.Fatal(err)
 		}
 		if i >= warmup {
 			frameMs = append(frameMs, float64(ft.Microseconds())/1000)
-			encodeMs = append(encodeMs, float64(enc.Microseconds())/1000)
+			encodeMs = append(encodeMs, float64(off.Encoded().Microseconds())/1000)
 			gpuMs = append(gpuMs, float64(gpu.Microseconds())/1000)
 		}
 	}
@@ -210,7 +208,7 @@ func TestNanouiHillclimb(t *testing.T) {
 		"frame_ms": median(frameMs), "frame_p95": p95(frameMs),
 		"encode_ms": median(encodeMs), "gpu_ms": median(gpuMs),
 		"cpu_ms": float64(cpu.Microseconds()) / 1000 / float64(frames),
-		"ops": len(host.scene.Ops),
+		"ops":    len(tt.scene().Ops),
 	})
 	fmt.Println("HILLCLIMB " + string(out))
 }
