@@ -29,7 +29,8 @@ printf 'pub const answer = 1;\n' > src/main.zig
 printf 'pub const keep = true;\n' > src/keep.zig
 printf 'pub const example = true;\n' > examples/example.zig
 printf 'pub const build_fixture = true;\n' > build.zig
-printf '.{}\n' > build.zig.zon
+zig_pin=$(sed -n 's/^ *\.minimum_zig_version = "\(.*\)",$/\1/p' "$source_root/build.zig.zon")
+printf '.{\n    .minimum_zig_version = "%s",\n}\n' "$zig_pin" > build.zig.zon
 git add .
 
 fail() { printf 'hook test failed: %s\n' "$*" >&2; exit 1; }
