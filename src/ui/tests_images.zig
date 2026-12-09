@@ -410,6 +410,36 @@ test "raw pixels validate their rows and preserve stride" {
     try testing.expect(im.info(images.Images.key("stride"), .{ .pixels = .{ .bgra = &buf, .width = 2, .height = 2, .stride = 4 } }) == null);
 }
 
+const RawBudgetState = struct {
+    pixels: images.Source.Pixels,
+    fn view(s: *RawBudgetState, c: *ui.Context) void {
+        for (0..10) |i| {
+            _ = ui.image(c, .{
+                .key = c.print("raw.{d}", .{i}),
+                .source = .{ .pixels = s.pixels },
+                .max_width = 16,
+                .max_height = 16,
+                .radius = 0,
+                .scale = 1,
+            });
+        }
+    }
+};
+
+test "raw pixels bypass the 8-per-frame decode budget" {
+    const gpa = testing.allocator;
+    var px: [64]u8 = undefined;
+    for (0..16) |i| @memcpy(px[i * 4 ..][0..4], &[_]u8{ 1, 2, 3, 255 });
+    var s: RawBudgetState = .{ .pixels = .{ .bgra = &px, .width = 4, .height = 4 } };
+    var t: ui.Tester = undefined;
+    try t.init(gpa, ui.View.init(&s, RawBudgetState.view), .{ .width = 200, .height = 200, .scale = 1 });
+    defer t.deinit();
+    try testing.expectEqual(@as(usize, 10), t.ctx.text.images.entries.count());
+    try testing.expect(!t.ctx.text.images.wants_frame);
+    try testing.expectEqual(@as(u32, 8), t.ctx.text.images.decodes_left);
+    try testing.expectEqual(@as(usize, 0), t.ctx.text.images.headers.count());
+}
+
 test "the atlas starts at min_size, doubles when live pictures do not fit, and shrink returns it" {
     const gpa = testing.allocator;
     var im: images.Images = .{ .gpa = gpa };

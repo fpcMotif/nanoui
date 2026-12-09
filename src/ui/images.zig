@@ -254,7 +254,7 @@ pub const Images = struct {
             ke.last_frame = im.frame;
             return ke.entry;
         }
-        if (!im.decoded.contains(sk)) {
+        if (src == .encoded and !im.decoded.contains(sk)) {
             if (im.decodes_left == 0) {
                 im.wants_frame = true;
                 return null;
