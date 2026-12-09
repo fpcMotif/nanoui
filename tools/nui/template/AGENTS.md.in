@@ -1,7 +1,7 @@
 # AGENTS.md
 
 {{title}} is an app made with [nanoui](https://github.com/justrach/nanoui)
-in Zig 0.17: native UI drawn by nanoui itself (Metal on macOS/iOS, OpenGL/CPU
+in Zig 0.18: native UI drawn by nanoui itself (Metal on macOS/iOS, OpenGL/CPU
 on Linux/Android, Direct3D 11 on Windows, WebGPU in browsers), or a webview page.
 
 ## Commands

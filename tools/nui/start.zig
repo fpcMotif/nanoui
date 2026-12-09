@@ -121,11 +121,11 @@ pub fn run(a: std.mem.Allocator, io: std.Io, out: *cli.Out, o: Options) !void {
         const abs = cwd.realPathFileAlloc(io, local, a) catch return out.fail("no nanoui checkout at {s}", .{local}, "pass the path to your nanoui folder");
         const app_abs = try cwd.realPathFileAlloc(io, dir, a);
         const rel = try std.fs.path.relativeAlloc(a, app_abs, null, app_abs, abs);
-        zon = proj.patchZon(a, zon, rel, paths) catch return out.fail("unexpected build.zig.zon layout", .{}, "check `zig version` is 0.17.x");
+        zon = proj.patchZon(a, zon, rel, paths) catch return out.fail("unexpected build.zig.zon layout", .{}, "check `zig version` is 0.18.x");
         try cwd.writeFile(io, .{ .sub_path = zon_path, .data = zon });
         out.step("nanoui from {s}", .{abs});
     } else {
-        zon = proj.patchZon(a, zon, null, paths) catch return out.fail("unexpected build.zig.zon layout", .{}, "check `zig version` is 0.17.x");
+        zon = proj.patchZon(a, zon, null, paths) catch return out.fail("unexpected build.zig.zon layout", .{}, "check `zig version` is 0.18.x");
         try cwd.writeFile(io, .{ .sub_path = zon_path, .data = zon });
         const url = try std.fmt.allocPrint(a, "git+https://github.com/justrach/nanoui#{s}", .{o.ref});
         const fr = try proj.runZig(a, io, &.{ "fetch", "--save=nanoui", url }, dir, if (out.json) .capture else .inherit);
@@ -192,7 +192,7 @@ test "names, titles, ids, templates and build.zig.zon" {
         \\.{
         \\    .name = .my_app,
         \\    .version = "0.0.1",
-        \\    .minimum_zig_version = "0.17.0",
+        \\    .minimum_zig_version = "0.18.0-dev.1385+f20d3fbca",
         \\    .paths = .{""},
         \\    .fingerprint = 0x542b89b0eb57ea7f,
         \\}
