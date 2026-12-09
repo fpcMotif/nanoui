@@ -1,4 +1,4 @@
-//! `nui doctor`: checks Zig 0.17 and platform toolchains (GTK 4/3 and
+//! `nui doctor`: checks Zig 0.18 and platform toolchains (GTK 4/3 and
 //! WebKitGTK on Linux, Xcode/iOS SDK on macOS, Android SDK/NDK, WebView2 on Windows).
 const std = @import("std");
 const builtin = @import("builtin");
@@ -21,9 +21,9 @@ pub fn run(a: std.mem.Allocator, io: std.Io, env: *const std.process.Environ.Map
 
     const r = std.process.run(a, io, .{ .argv = &.{ "zig", "version" } }) catch null;
     const zig_version = if (r) |x| std.mem.trim(u8, x.stdout, " \r\n") else "";
-    const zig_ok = std.mem.startsWith(u8, zig_version, "0.17.");
+    const zig_ok = std.mem.startsWith(u8, zig_version, "0.18.");
     const os = @tagName(builtin.os.tag);
-    if (zig_ok) out.step("✓ zig {s}", .{zig_version}) else out.step("✗ zig {s} (nanoui needs 0.17)", .{if (zig_version.len > 0) zig_version else "not found"});
+    if (zig_ok) out.step("✓ zig {s}", .{zig_version}) else out.step("✗ zig {s} (nanoui needs 0.18)", .{if (zig_version.len > 0) zig_version else "not found"});
 
     const gtk4 = if (builtin.os.tag == .linux) found("libgtk-4.so.1") else false;
     const gtk3 = if (builtin.os.tag == .linux) found("libgtk-3.so.0") else false;
@@ -80,7 +80,7 @@ pub fn run(a: std.mem.Allocator, io: std.Io, env: *const std.process.Environ.Map
 
     out.step("✓ host: {s} {s}", .{ os, @tagName(builtin.cpu.arch) });
 
-    if (!zig_ok) return out.fail("zig 0.17 is needed", .{}, "install it from ziglang.org/download, or with zigup 0.17.0");
+    if (!zig_ok) return out.fail("zig 0.18 is needed", .{}, "install it from ziglang.org/download, or with zigup 0.18.0-dev.1385+f20d3fbca");
     if (!gtk_ok) return out.fail("GTK 4 or GTK 3 is needed on Linux", .{}, "sudo apt install libgtk-4-1 libgtk-3-0 (or your distribution's GTK)");
     if (!mac_sdk) return out.fail("macOS SDK is needed", .{}, "run: xcode-select --install");
 

@@ -14,7 +14,7 @@
   <img alt="macOS · iOS · Android · Linux · Windows" src="https://img.shields.io/badge/macOS%20·%20iOS%20·%20Android%20·%20Linux%20·%20Windows-555">
   <img alt="Apps of about 0.7 MB" src="https://img.shields.io/badge/apps-~0.7%20MB-44cc11">
   <img alt="One dependency, the author's own http-zig, on Linux and Windows only" src="https://img.shields.io/badge/dependencies-1%20(own)-44cc11">
-  <img alt="Built in Zig 0.17" src="https://img.shields.io/badge/built%20in-Zig%200.17-f7a41d?logo=zig&logoColor=white">
+  <img alt="Built in Zig 0.18" src="https://img.shields.io/badge/built%20in-Zig%200.18-f7a41d?logo=zig&logoColor=white">
   <img alt="MIT" src="https://img.shields.io/badge/license-MIT-blue">
   <a href="https://discord.gg/EmTpv7rmTA"><img alt="Discord" src="https://img.shields.io/badge/Discord-nanoui-5865F2?logo=discord&logoColor=white"></a>
 </p>
@@ -60,7 +60,7 @@ zig build run-hello      # the webview example
 zig build test           # unit and widget tests
 ```
 
-You need Zig 0.17.0, plus the macOS SDK on a Mac (Xcode or the Command Line
+You need Zig 0.18.0-dev.1385+f20d3fbca, plus the macOS SDK on a Mac (Xcode or the Command Line
 Tools). Linux apps need GTK 3, and WebKitGTK for web pages, only at run time.
 
 `--recursive` also fetches the apps, which live in their own repositories as
@@ -80,7 +80,7 @@ nui check --lines                       # zig fmt --check, <= 600 lines/file, bu
 nui build --target linux --release      # also windows, ios-sim, android, web
 nui snapshot --out shot.png --script "click:Increment"   # offscreen PNG, no window
 nui run                                 # open the app's window
-nui doctor                              # Zig 0.17, GTK 4/3, iOS/Android toolchains
+nui doctor                              # Zig 0.18, GTK 4/3, iOS/Android toolchains
 ```
 
 `nui start` pins nanoui at the release `nui` came with (`--nanoui REF` for
@@ -588,6 +588,6 @@ nanoui stands on the shoulders of these projects:
   That covers interruptible targets, presence, keyframes, stagger, layout
   animation, its exact springs and its easing curves.
 - **[GPUI Kit](https://github.com/longbridge/gpui-component)** by [Longbridge](https://github.com/longbridge): `nanoui.kit` follows its components, their variants and their names.
-<p align="center"><sub>Built in Zig 0.17 · <a href="https://discord.gg/EmTpv7rmTA">Discord</a> · <a href="AGENTS.md">AGENTS.md</a> · <a href="docs/benchmarks.md">benchmarks</a> · <a href="docs/roadmap.md">roadmap</a> · <a href="LICENSE">MIT</a> · <a href="THIRD_PARTY_NOTICES.md">third-party notices</a></sub></p>
+<p align="center"><sub>Built in Zig 0.18 · <a href="https://discord.gg/EmTpv7rmTA">Discord</a> · <a href="AGENTS.md">AGENTS.md</a> · <a href="docs/benchmarks.md">benchmarks</a> · <a href="docs/roadmap.md">roadmap</a> · <a href="LICENSE">MIT</a> · <a href="THIRD_PARTY_NOTICES.md">third-party notices</a></sub></p>
 
 The experimental [WebGPU canvas target](tools/web/README.md) builds for wasm32-wasi.

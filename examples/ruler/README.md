@@ -8,7 +8,7 @@ No source code or visual assets from the post are included.
 
 ## Run
 
-Requires this repository's Zig 0.17.0 toolchain and normal nanoui dependencies.
+Requires this repository's Zig 0.18.0-dev.1385+f20d3fbca toolchain and normal nanoui dependencies.
 
 ```sh
 zig build ruler           # build only this example

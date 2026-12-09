@@ -6,7 +6,7 @@
 # (or $NUI_INSTALL_DIR / --dir PATH).
 #
 # With `--from-source` (when inside a nanoui checkout), builds `zig build nui`
-# with Zig 0.17 and installs `zig-out/bin/nui`.
+# with Zig 0.18 and installs `zig-out/bin/nui`.
 set -eu
 
 repo="${NUI_REPO:-justrach/nanoui}"
@@ -60,11 +60,11 @@ mkdir -p "$dir"
 
 if [ "$from_source" -eq 1 ]; then
     root="$(cd "$(dirname "$0")/.." && pwd)"
-    command -v zig >/dev/null 2>&1 || { echo "install-nui.sh: zig 0.17 not found in PATH" >&2; exit 1; }
+    command -v zig >/dev/null 2>&1 || { echo "install-nui.sh: zig 0.18 not found in PATH" >&2; exit 1; }
     zver="$(zig version)"
     case "$zver" in
-        0.17.*) ;;
-        *) echo "install-nui.sh: nanoui requires Zig 0.17 (found $zver)" >&2; exit 1 ;;
+        0.18.*) ;;
+        *) echo "install-nui.sh: nanoui requires Zig 0.18 (found $zver)" >&2; exit 1 ;;
     esac
     (cd "$root" && zig build nui -Doptimize=ReleaseSafe)
     cp "$root/zig-out/bin/nui" "$dir/nui"

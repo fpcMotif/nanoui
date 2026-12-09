@@ -3,7 +3,7 @@
 # By default, downloads the release archive for this architecture from GitHub,
 # verifies its SHA-256 checksum, and installs `nui.exe` into %LOCALAPPDATA%\nanoui\bin
 # (or -Dir PATH). With `-FromSource` (inside a nanoui checkout), builds `zig build nui`
-# with Zig 0.17 and installs `zig-out\bin\nui.exe`.
+# with Zig 0.18 and installs `zig-out\bin\nui.exe`.
 [CmdletBinding()]
 param(
     [switch]$FromSource,
@@ -18,10 +18,10 @@ New-Item -ItemType Directory -Force -Path $Dir | Out-Null
 
 if ($FromSource) {
     $zig = Get-Command zig -ErrorAction SilentlyContinue
-    if (-not $zig) { throw "install-nui.ps1: zig 0.17 not found in PATH" }
+    if (-not $zig) { throw "install-nui.ps1: zig 0.18 not found in PATH" }
     $zver = (& zig version).Trim()
-    if (-not $zver.StartsWith("0.17.")) {
-        throw "install-nui.ps1: nanoui requires Zig 0.17 (found $zver)"
+    if (-not $zver.StartsWith("0.18.")) {
+        throw "install-nui.ps1: nanoui requires Zig 0.18 (found $zver)"
     }
     $root = Split-Path -Parent $PSScriptRoot
     Push-Location $root
