@@ -10,6 +10,7 @@ package ui
 import (
 	"encoding/json"
 	"fmt"
+	"image/png"
 	"math"
 	"os"
 	"slices"
@@ -19,14 +20,26 @@ import (
 	"time"
 
 	"github.com/egoist/mygo/internal/gpu/metal"
+	"github.com/egoist/mygo/internal/scene"
 	"github.com/egoist/mygo/style"
 )
 
 var (
 	hcTime  = NewSignal(float32(0))
 	hcFrame = NewSignal(0)
+	hcRound = NewSignal(0)
 	hcRows  *ListElement[int, int]
 )
+
+var hcLines = [...]string{
+	"Springs keep their speed when the target turns",
+	"Tweens ease from where they are, not from the start",
+	"Presence waits for a box to leave before it is gone",
+	"Layout glides a shuffled row to its new place",
+	"Letters enter one after another, then sit still",
+}
+
+var hcSpring = &Transition{Animation: Animation{Spring: SpringOptions{Stiffness: 240, Damping: 26}}, Colors: true, Pose: true}
 
 func hcView(name string) func() {
 	switch name {
@@ -38,9 +51,14 @@ func hcView(name string) func() {
 		return hcScroll
 	case "list":
 		return hcList
-	default:
+	case "dashboard":
 		return hcDashboard
+	case "springs":
+		return hcSprings
+	case "letters":
+		return hcLetters
 	}
+	return nil
 }
 
 func hcBoxes() {
@@ -135,6 +153,65 @@ func hcDashboard() {
 	})
 }
 
+func hcSprings() {
+	Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(8), style.Gap(2)).Children(func() {
+		for r := 0; r < 40; r++ {
+			Row().Style(style.Gap(2)).Children(func() {
+				for col := 0; col < 50; col++ {
+					i := float32(r*50 + col)
+					Box().Style(
+						style.Width(14), style.Height(14), style.Radius(3),
+						style.Background(func() style.Color {
+							return hcHSL(float32(math.Mod(float64(hcTime.Get()*60+i*3), 360)))
+						}),
+						style.Y(func() float32 { return 4 * float32(math.Sin(float64(hcTime.Get()*3+i*0.1))) }),
+						Animate(hcSpring),
+					)
+				}
+			})
+		}
+	})
+}
+
+func hcLetters() {
+	Column().Style(style.Width(style.Fill), style.Height(style.Fill), style.Padding(16), style.Gap(10)).Children(func() {
+		for _, line := range hcLines {
+			letters := []rune(line)
+			Row().Children(func() {
+				For(func() []int {
+					keys := make([]int, len(letters))
+					for n := range keys {
+						keys[n] = hcRound.Get()*len(letters) + n
+					}
+					return keys
+				}, func(key int) int { return key }, func(key int) {
+					n := key % len(letters)
+					letter := string(letters[n])
+					if letter == " " {
+						letter = " "
+					}
+					enter := &Transition{Animation: Animation{Duration: 250 * time.Millisecond, Ease: EaseOut, Delay: time.Duration(n) * 12 * time.Millisecond}}
+					Text(letter).Style(style.FontSize(16), style.Enter(style.Opacity(0), style.Y(8)), Animate(enter))
+				})
+			})
+		}
+	})
+}
+
+func hcDrawItems(s *scene.Scene) int {
+	n := 0
+	for _, op := range s.Ops {
+		switch op.Kind {
+		case scene.OpGlyphs:
+			n += int(op.End - op.Start)
+		case scene.OpPushClip, scene.OpPopClip:
+		default:
+			n++
+		}
+	}
+	return n
+}
+
 func hcHSL(h float32) style.Color {
 	sat, l := float32(0.7), float32(0.55)
 	f := func(n float32) uint8 {
@@ -170,7 +247,11 @@ func TestNanouiHillclimb(t *testing.T) {
 		frames = 300
 	}
 	const w, h, scale = 900, 640, 2
-	tt := NewTester(hcView(name), w, h)
+	view := hcView(name)
+	if view == nil {
+		t.Fatalf("hillclimb: no scene %q", name)
+	}
+	tt := NewTester(view, w, h)
 	tt.SetScale(scale)
 	off, err := metal.NewOffscreen(w*scale, h*scale)
 	if err != nil {
@@ -187,10 +268,11 @@ func TestNanouiHillclimb(t *testing.T) {
 		t0 := time.Now()
 		hcFrame.Set(i)
 		hcTime.Set(float32(i) / 120)
+		hcRound.Set(i / 45)
 		if hcRows != nil {
 			hcRows.ScrollTo((i*3)%(100_000-40), style.Start)
 		}
-		tt.Frame()
+		tt.frameAt(tt.now.Add(time.Second / 120))
 		ft := time.Since(t0)
 		gpu, err := off.Render(tt.scene())
 		if err != nil {
@@ -203,12 +285,24 @@ func TestNanouiHillclimb(t *testing.T) {
 		}
 	}
 	cpu := cpuNow() - cpu0
+	if path := os.Getenv("HILLCLIMB_PNG"); path != "" {
+		f, err := os.Create(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := png.Encode(f, tt.Image()); err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
 	out, _ := json.Marshal(map[string]any{
 		"fw": "mygo", "scene": name, "frames": frames,
 		"frame_ms": median(frameMs), "frame_p95": p95(frameMs),
 		"encode_ms": median(encodeMs), "gpu_ms": median(gpuMs),
 		"cpu_ms": float64(cpu.Microseconds()) / 1000 / float64(frames),
-		"ops":    len(tt.scene().Ops),
+		"ops":    hcDrawItems(tt.scene()),
 	})
 	fmt.Println("HILLCLIMB " + string(out))
 }

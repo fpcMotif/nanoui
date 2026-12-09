@@ -25,6 +25,9 @@ const mygo = if (has_mygo) @import("mygo.zig") else struct {
     }
 };
 const clay = if (has_clay) @import("clay.zig") else struct {
+    pub fn draws(_: scenes.Scene) bool {
+        return false;
+    }
     pub fn run(_: std.mem.Allocator, _: scenes.Scene, _: usize) !Result {
         return error.Unsupported;
     }
@@ -35,6 +38,7 @@ const nanoui_run = if ((builtin.os.tag == .macos or builtin.os.tag == .ios) and 
 pub var width: f32 = 900;
 pub var height: f32 = 640;
 pub var scale: f32 = 2;
+pub var png_dir: ?[]const u8 = null;
 pub const warmup = 30;
 
 pub const Result = struct {
@@ -51,8 +55,8 @@ pub const Result = struct {
     gpu_ms: f64,
     /// The process's CPU time (user + system) per frame, all included.
     cpu_ms: f64,
-    /// What the GPU draws: nanoui's instances, mygo's scene operations,
-    /// Clay's render commands.
+    /// What the GPU draws: nanoui's instances, mygo's scene operations
+    /// with each glyph counted (nanoui's unit), Clay's render commands.
     ops: usize,
     /// nanoui's phases of a frame (medians); mygo reports none.
     build_ms: f64 = 0,
@@ -139,6 +143,10 @@ fn parseArgs(init: std.process.Init) !Options {
             o.cheap_shadow = true;
         } else if (std.mem.eql(u8, a, "--no-history")) {
             o.no_history = true;
+        } else if (std.mem.eql(u8, a, "--png")) {
+            if (next.len == 0) return error.InvalidArgument;
+            png_dir = next;
+            i += 1;
         } else if (std.mem.eql(u8, a, "--width")) {
             width = try std.fmt.parseFloat(f32, next);
             if (!(width > 0)) return error.InvalidArgument;
@@ -152,7 +160,7 @@ fn parseArgs(init: std.process.Init) !Options {
             if (!(scale > 0)) return error.InvalidArgument;
             i += 1;
         } else if (std.mem.eql(u8, a, "--help") or std.mem.eql(u8, a, "-h")) {
-            std.debug.print("usage: hillclimb [--scene boxes,text,scroll,list,dashboard,springs,letters] [--frames N] [--repeat N] [--only nanoui|mygo|clay] [--width N] [--height N] [--scale F] [--label NAME] [--cheap-shadow] [--no-history]\n", .{});
+            std.debug.print("usage: hillclimb [--scene boxes,text,scroll,list,dashboard,springs,letters] [--frames N] [--repeat N] [--only nanoui|mygo|clay] [--width N] [--height N] [--scale F] [--label NAME] [--cheap-shadow] [--no-history] [--png DIR]\n", .{});
             std.process.exit(0);
         } else return error.UnknownArgument;
     }
@@ -164,6 +172,7 @@ pub fn main(init: std.process.Init) !void {
     const arena = init.arena.allocator();
     const opts = try parseArgs(init);
     if (opts.cheap_shadow) ui.raster.shapes.shadow_samples = 1;
+    if (png_dir) |dir| try std.Io.Dir.cwd().createDirPath(init.io, dir);
     const want = struct {
         fn f(o: Options, fw: []const u8) bool {
             return o.only == null or std.mem.eql(u8, o.only.?, fw);
@@ -196,7 +205,7 @@ pub fn main(init: std.process.Init) !void {
                     m_best = better(m_best, r);
                 } else |err| std.debug.print("mygo {s}: {s}\n", .{ @tagName(scene), @errorName(err) });
             }
-            if (want(opts, "clay") and has_clay) {
+            if (want(opts, "clay") and has_clay and clay.draws(scene)) {
                 report.status(try std.fmt.allocPrint(arena, "clay · {s} · run {d}/{d}…", .{ @tagName(scene), rep + 1, opts.repeat }));
                 c_best = better(c_best, try clay.run(gpa, scene, opts.frames));
             }

@@ -13,6 +13,7 @@ zig build run -- --label "what changed"        # name the run in history.jsonl
 zig build run -- --scene text,list --only nanoui --frames 600 --repeat 5
 zig build run -- --only clay                   # one framework (nanoui, mygo, clay)
 zig build run -- --cheap-shadow --scene boxes,dashboard --only nanoui
+zig build run -- --scene letters --no-history --png /tmp/hc   # last frames as PNGs
 zig build -Dportable=true && zig-out/bin/hillclimb --only nanoui --no-history
 
 # iOS & iPadOS Simulator (Metal + CoreText, headless):
@@ -29,7 +30,9 @@ adb push zig-out/android/bin/hillclimb /data/local/tmp/ && adb shell /data/local
 encode; does not match the Metal raster tests). Default is eight, as
 `shader.metal`. `--width`, `--height` and `--scale` set the offscreen
 surface geometry in points and scale factor; `--no-history` skips reading
-and appending `history.jsonl`.
+and appending `history.jsonl`. `--png DIR` writes each framework's last frame
+of each scene to `DIR/<framework>-<scene>.png`, so the pictures can be
+compared.
 
 Each scene runs 30 frames of warm-up, then 300 measured, three times; the
 run with the lowest median frame is kept. The table shows, per scene:
@@ -40,7 +43,7 @@ run with the lowest median frame is kept. The table shows, per scene:
 | encode CPU | uploading and encoding the frame for the GPU |
 | GPU | the command buffer's GPU time (its timestamps) |
 | process CPU / frame | the process's user + system time over the run, per frame |
-| draw items | nanoui's instances, mygo's scene operations |
+| draw items | nanoui's instances, mygo's scene operations with each glyph counted |
 
 and compares nanoui with mygo (`n / m`), with nanoui's previous run (`Δ
 last`) and with its best (`Δ best`). Changes within ±5% are noise.
@@ -64,7 +67,21 @@ On Linux (and elsewhere without Metal) the same scenes run through
 cloned on first run): a test running the same scenes through mygo's own
 frames, and a helper exposing mygo's offscreen Metal renderer, both built
 only with the `nanoui_hillclimb` tag, so mygo's code is unchanged. Go 1.27
-is fetched by `GOTOOLCHAIN=auto` if missing.
+is fetched by `GOTOOLCHAIN=auto` if missing. The clone is pinned to mygo
+`v1.0.0-beta.6`, and an unknown scene name fails the run.
+
+The twin steps mygo's clock by 1/120 s a frame, as nanoui's Tester steps.
+Its springs scene moves each box with a `Transition` spring of stiffness 240
+and damping 26, nanoui's default spring. Its letters scene makes each letter
+a keyed `For` row that enters from `Y(8)` and `Opacity(0)` over 250 ms,
+12 ms after the letter before it; a space is a no-break space, since mygo
+drops a lone space's width.
+
+mygo's draw items count a glyph run as its glyphs and leave out clips, which
+is nanoui's unit: the dashboard reads 325 on both. In the scroll scene the
+pictures match, but nanoui makes about twice the instances (1221 against
+575 after 300 frames, and 813 against 583 in the list scene), at scale 1 as
+at scale 2. Why is not yet known.
 
 ## Clay's twin
 
@@ -75,7 +92,9 @@ are separate), so its columns are **frame CPU** (declaring the elements,
 laying them out, making the render commands: what nanoui's build, layout and
 paint do) and **draw items** (its render commands). No encode, GPU or process
 CPU: those would need a renderer, so nanoui's include work Clay's don't. Its
-text is measured by nanoui's text system, as nanoui's is.
+text is measured by nanoui's text system, as nanoui's is. Clay has no
+animation, so it skips the springs and letters scenes and their Clay columns
+are blank.
 
 Not quite like for like: nanoui's paint makes one GPU instance per glyph,
 where Clay's render commands hold whole strings for a renderer to shape and
