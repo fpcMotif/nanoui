@@ -8,7 +8,7 @@ const scenes = @import("scenes.zig");
 const clone = ".mygo";
 const binary = "out/mygo.test";
 const url = "https://github.com/egoist/mygo.git";
-const tag = "v1.0.0-beta.2";
+const tag = "v1.0.0-beta.6";
 const stale_helper = clone ++ "/internal/gpu/metal/zz_nanoui_hillclimb.go";
 
 pub var ready = false;
@@ -63,9 +63,11 @@ pub fn build(init: std.process.Init) !void {
 
 pub fn run(init: std.process.Init, scene: scenes.Scene, frames: usize) !main.Result {
     var buf: [32]u8 = undefined;
+    var png: [1024]u8 = undefined;
     var map = try env(init, &.{
         .{ "HILLCLIMB_SCENE", @tagName(scene) },
         .{ "HILLCLIMB_FRAMES", try std.fmt.bufPrint(&buf, "{d}", .{frames}) },
+        .{ "HILLCLIMB_PNG", if (main.png_dir) |dir| try std.fmt.bufPrint(&png, "{s}/mygo-{s}.png", .{ dir, @tagName(scene) }) else "" },
     });
     defer map.deinit();
     const out = try exec(init, &.{ binary, "-test.run", "TestNanouiHillclimb" }, ".", &map);

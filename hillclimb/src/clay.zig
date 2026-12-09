@@ -108,7 +108,7 @@ fn declare(arena: std.mem.Allocator, scene: scenes.Scene, frame: usize, t: f32) 
             for (first..first + @as(usize, @intFromFloat(main.height)) / 28 + 1) |i| row(arena, i);
             close();
         },
-        .springs, .letters => {},
+        .springs, .letters => unreachable,
         .dashboard => {
             open(.{ .layout = .{ .sizing = .{ .width = grow(), .height = grow() }, .padding = pad(16, 16), .childGap = 12, .layoutDirection = c.CLAY_TOP_TO_BOTTOM } });
             for (0..3) |r| {
@@ -145,6 +145,10 @@ fn row(arena: std.mem.Allocator, i: usize) void {
 
 /// Runs `scene` with Clay: declared, laid out and its render commands
 /// made, frame after frame.
+pub fn draws(scene: scenes.Scene) bool {
+    return scene != .springs and scene != .letters;
+}
+
 pub fn run(gpa: std.mem.Allocator, scene: scenes.Scene, frames: usize) !main.Result {
     // nanoui's text system, for Clay's measurements (no frames drawn).
     var page: u8 = 0;

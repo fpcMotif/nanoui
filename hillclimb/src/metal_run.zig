@@ -43,6 +43,10 @@ pub fn run(gpa: std.mem.Allocator, scene: scenes.Scene, frames: usize) !main.Res
         }
     }
     const cpu = (main.cpuSeconds() - cpu0) * 1000 / @as(f64, @floatFromInt(frames));
+    if (main.png_dir) |dir| {
+        var path: [1024]u8 = undefined;
+        try t.screenshot(try std.fmt.bufPrint(&path, "{s}/nanoui-{s}.png", .{ dir, @tagName(scene) }));
+    }
     return .{
         .fw = "nanoui",
         .scene = @tagName(scene),
