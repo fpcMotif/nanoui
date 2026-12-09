@@ -10,6 +10,8 @@ const catalog = @import("catalog.zig");
 const sidebar = @import("sidebar.zig");
 const page = @import("page.zig");
 
+const heap = if (@import("builtin").os.tag == .wasi) std.heap.wasm_allocator else std.heap.c_allocator;
+
 const web = @import("builtin").os.tag == .wasi;
 const PlatformApp = if (web) void else nanoui.App;
 const PlatformWindow = if (web) void else nanoui.Window;
@@ -98,7 +100,7 @@ pub const Gallery = struct {
     window: ?*PlatformWindow = null,
 
     pub fn deinit(g: *Gallery) void {
-        const gpa = std.heap.c_allocator;
+        const gpa = heap;
         g.matches.deinit(gpa);
         g.matches_for.deinit(gpa);
         g.search.deinit();
@@ -385,7 +387,8 @@ pub const Gallery = struct {
     /// one `eql` per frame, and a changed one costs a single pass over the
     /// 100 000 — which is what a keystroke deserves and a frame does not.
     ///
-    /// The allocations come from `std.heap.c_allocator`, not `c.alloc()`: that
+    /// The allocations come from `heap` (`c_allocator`, or `wasm_allocator`
+    /// on the web), not `c.alloc()`: that
     /// one is the frame's arena, reset at the start of every frame, so a list
     /// kept in it is freed while the list still points at it — which is why the
     /// count read zero on the second frame.
@@ -395,7 +398,7 @@ pub const Gallery = struct {
         if (g.matches_built and std.mem.eql(u8, g.matches_for.items, f)) return;
         g.matches_built = true;
 
-        const gpa = std.heap.c_allocator;
+        const gpa = heap;
         g.matches_for.clearRetainingCapacity();
         g.matches_for.appendSlice(gpa, f) catch return;
         g.matches.clearRetainingCapacity();
