@@ -310,7 +310,7 @@ test "targets, zonName, extractLocalDep and patchZon" {
         \\.{
         \\    .name = .my_app,
         \\    .version = "0.0.1",
-        \\    .minimum_zig_version = "0.17.0",
+        \\    .minimum_zig_version = "0.18.0-dev.1385+f20d3fbca",
         \\    .paths = .{""},
         \\    .fingerprint = 0x542b89b0eb57ea7f,
         \\}

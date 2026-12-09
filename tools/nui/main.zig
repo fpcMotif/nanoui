@@ -24,7 +24,7 @@ const usage =
     \\  nui gen [--out DIR] [--exe NAME]
     \\                         generate frontend nanoui.js and nanoui.d.ts for webview pages
     \\  nui doctor [--target TARGET]
-    \\                         check Zig 0.17 and platform toolchains
+    \\                         check Zig 0.18 and platform toolchains
     \\  nui info               print project name, root and nanoui dependency mode
     \\  nui help [COMMAND]     detailed help for a command
     \\  nui version
@@ -229,7 +229,7 @@ fn writeHelp(w: *std.Io.Writer, cmd: ?[]const u8) !void {
         \\
     else if (eq(topic, "doctor"))
         \\nui doctor [--target TARGET]
-        \\  Checks Zig 0.17, host SDK/GTK libraries, and optional cross-target tools.
+        \\  Checks Zig 0.18, host SDK/GTK libraries, and optional cross-target tools.
         \\  Pass `--target ios-sim` or `--target android` to require that toolchain.
         \\
     else

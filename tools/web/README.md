@@ -1,7 +1,7 @@
 # WebGPU target
 
 The browser renderer and minimal canvas host build for single-threaded
-`wasm32-wasi` with Zig 0.17. They began as a port of the earlier 0.11
+`wasm32-wasi` with Zig 0.18, without libc. They began as a port of the earlier 0.11
 WebGPU experiment to the current renderer.
 
 The renderer consumes the current **192-byte** `gpu.Instance`, including
@@ -50,7 +50,8 @@ The build helper `@import("nanoui").web.install(b, exe, dependency.path("."))`
 installs a wasm32-wasi command, browser modules, and a default
 `web/<executable>.html` entry point. Serve that page over localhost or HTTPS.
 The standard shell needs no app-authored HTML or JavaScript. Its module
-must be single-threaded and link libc. In JavaScript:
+must be single-threaded and must not link libc, since Zig 0.18 ships no
+wasi-libc. In JavaScript:
 
 ```js
 import {start} from './nanoui.js';
