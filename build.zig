@@ -34,7 +34,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
         .single_threaded = if (os == .wasi) true else null,
-        .link_libc = true,
+        .link_libc = os != .wasi,
     });
     nanoui.addOptions("build_options", options);
     addWebCheck(b);
@@ -468,7 +468,6 @@ fn addWebCheck(b: *std.Build) void {
             .target = target,
             .optimize = mode,
             .single_threaded = true,
-            .link_libc = true,
         });
         core.addOptions("build_options", options);
         const probe = b.addExecutable(.{
@@ -499,7 +498,7 @@ fn addWebCheck(b: *std.Build) void {
         demo.step.dependOn(&probe.step);
         previous = &demo.step;
         step.dependOn(&demo.step);
-        const parity_root = b.createModule(.{ .root_source_file = b.path("src/web_parity.zig"), .target = target, .optimize = mode, .single_threaded = true, .link_libc = true });
+        const parity_root = b.createModule(.{ .root_source_file = b.path("src/web_parity.zig"), .target = target, .optimize = mode, .single_threaded = true });
         parity_root.addOptions("build_options", options);
         const parity = b.addExecutable(.{ .name = b.fmt("parity-check-{s}", .{@tagName(mode)}), .root_module = parity_root });
         parity.entry = .disabled;
@@ -519,7 +518,6 @@ fn addWebParity(b: *std.Build) void {
         .target = target,
         .optimize = .ReleaseSmall,
         .single_threaded = true,
-        .link_libc = true,
     });
     const options = b.addOptions();
     options.addOption(bool, "portable", true);
@@ -541,7 +539,7 @@ fn addWebParity(b: *std.Build) void {
 fn addWebDemo(b: *std.Build) void {
     const step = b.step("web-demo", "Build the counter canvas demo");
     const target = b.resolveTargetQuery(.{ .cpu_arch = .wasm32, .os_tag = .wasi });
-    const core = b.createModule(.{ .root_source_file = b.path("src/nanoui.zig"), .target = target, .optimize = .ReleaseSmall, .single_threaded = true, .link_libc = true });
+    const core = b.createModule(.{ .root_source_file = b.path("src/nanoui.zig"), .target = target, .optimize = .ReleaseSmall, .single_threaded = true });
     const options = b.addOptions();
     options.addOption(bool, "portable", true);
     options.addOption(bool, "in_rt", false);

@@ -16,6 +16,11 @@ pub fn now() f64 {
             _ = QueryPerformanceFrequency(&f);
             return @as(f64, @floatFromInt(c)) / @as(f64, @floatFromInt(f));
         },
+        .wasi => {
+            var ns: std.os.wasi.timestamp_t = 0;
+            _ = std.os.wasi.clock_time_get(.MONOTONIC, 1, &ns);
+            return @as(f64, @floatFromInt(ns)) / 1e9;
+        },
         else => {
             var ts: std.c.timespec = undefined;
             _ = std.c.clock_gettime(.MONOTONIC, &ts);
