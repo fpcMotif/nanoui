@@ -160,6 +160,7 @@ pub fn run(gpa: std.mem.Allocator, scene: scenes.Scene, frames: usize) !main.Res
     const memory = try gpa.alloc(u8, size);
     defer gpa.free(memory);
     _ = c.Clay_Initialize(c.Clay_CreateArenaWithCapacityAndMemory(size, memory.ptr), .{ .width = main.width, .height = main.height }, .{ .errorHandlerFunction = onError });
+    defer c.Clay_SetCurrentContext(null);
     c.Clay_SetMeasureTextFunction(measure, null);
 
     const frame_ms = try gpa.alloc(f64, frames);
