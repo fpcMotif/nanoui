@@ -98,7 +98,7 @@ pub fn when(epoch_ms: i64) When {
     const y: u32 = @intCast(yoe + era * 400 + @as(i64, if (m <= 2) 1 else 0));
     var w: When = undefined;
     _ = std.fmt.bufPrint(&w.date, "{d:0>2}-{d:0>2}-{d:0>4}", .{ m, d, y }) catch unreachable;
-    _ = std.fmt.bufPrint(&w.time, "{d:0>2}:{d:0>2}:{d:0>2}", .{ t / 3600, t / 60 % 60, t % 60 }) catch unreachable;
+    _ = std.fmt.bufPrint(&w.time, "{d:0>2}:{d:0>2}:{d:0>2}", .{ t / 3600, (t / 60) % 60, t % 60 }) catch unreachable;
     return w;
 }
 

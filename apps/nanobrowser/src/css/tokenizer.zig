@@ -180,7 +180,7 @@ pub const Tokenizer = struct {
             return .{ .kind = .whitespace };
         }
         if (c == '"' or c == '\'') return t.string(c);
-        if (std.ascii.isDigit(c) or (c == '.' or c == '+' or c == '-') and t.startsNumber(t.pos)) return t.numeric();
+        if (std.ascii.isDigit(c) or ((c == '.' or c == '+' or c == '-') and t.startsNumber(t.pos))) return t.numeric();
         if (c == '-' and std.mem.startsWith(u8, t.src[t.pos..], "-->")) {
             t.pos += 3;
             return .{ .kind = .cdc };

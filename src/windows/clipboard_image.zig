@@ -126,7 +126,7 @@ test "Windows clipboard bottom-up 24-bit DIB has padded rows and an optional pal
     put(&data, 0, 40);
     put(&data, 4, 1);
     put(&data, 8, 2);
-    put(&data, 12, 24 << 16 | 1);
+    put(&data, 12, (24 << 16) | 1);
     put(&data, 32, 1);
     data[44..52].* = .{ 1, 2, 3, 0, 4, 5, 6, 99 };
     const px = (try dibPixels(gpa, &data)).?;
@@ -143,7 +143,7 @@ test "Windows clipboard 32-bit RGB ignores padding, bitfields honor channel orde
     put(&data, 0, 40);
     put(&data, 4, 1);
     put(&data, 8, 1);
-    put(&data, 12, 32 << 16 | 1);
+    put(&data, 12, (32 << 16) | 1);
     data[40..44].* = .{ 1, 2, 3, 0 };
     const px = (try dibPixels(gpa, &data)).?;
     defer px.deinit(gpa);
@@ -169,7 +169,7 @@ test "Windows clipboard V5 top-down alpha masks and invalid dimensions" {
     put(&data, 0, 124);
     put(&data, 4, 1);
     put(&data, 8, @bitCast(@as(i32, -2)));
-    put(&data, 12, 32 << 16 | 1);
+    put(&data, 12, (32 << 16) | 1);
     put(&data, 16, 3);
     put(&data, 40, 0x00ff0000);
     put(&data, 44, 0x0000ff00);

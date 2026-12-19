@@ -205,7 +205,7 @@ pub fn flush(c: *Context) void {
             text_style.wrap = true;
             break :blk @floatFromInt(@max(1, c.text.wrapAttributed(req.text, text_style, &.{}, inner).len));
         } else 1;
-        size = .{ .w = width orelse natural + pad.horizontal(), .h = c.text.lineHeight(text_style) * lines + pad.vertical() };
+        size = .{ .w = width orelse (natural + pad.horizontal()), .h = c.text.lineHeight(text_style) * lines + pad.vertical() };
     } else if (c.rects.get(id)) |r| {
         size = .{ .w = r.w, .h = r.h };
     } else c.frameIn(0);

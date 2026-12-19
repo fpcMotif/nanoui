@@ -21,7 +21,7 @@ pub fn parse(v_in: []const u8) ?[4]f32 {
     var buf: [24]u8 = undefined;
     if (v.len > buf.len) return null;
     const x = names.get(std.ascii.lowerString(&buf, v)) orelse return null;
-    return .{ ch(x >> 16 & 255), ch(x >> 8 & 255), ch(x & 255), 1 };
+    return .{ ch((x >> 16) & 255), ch((x >> 8) & 255), ch(x & 255), 1 };
 }
 
 fn ch(x: u32) f32 {
@@ -31,10 +31,10 @@ fn ch(x: u32) f32 {
 fn hex(h: []const u8) ?[4]f32 {
     const x = std.fmt.parseInt(u32, h, 16) catch return null;
     return switch (h.len) {
-        3 => .{ ch((x >> 8 & 15) * 17), ch((x >> 4 & 15) * 17), ch((x & 15) * 17), 1 },
-        4 => .{ ch((x >> 12 & 15) * 17), ch((x >> 8 & 15) * 17), ch((x >> 4 & 15) * 17), ch((x & 15) * 17) },
-        6 => .{ ch(x >> 16 & 255), ch(x >> 8 & 255), ch(x & 255), 1 },
-        8 => .{ ch(x >> 24 & 255), ch(x >> 16 & 255), ch(x >> 8 & 255), ch(x & 255) },
+        3 => .{ ch(((x >> 8) & 15) * 17), ch(((x >> 4) & 15) * 17), ch((x & 15) * 17), 1 },
+        4 => .{ ch(((x >> 12) & 15) * 17), ch(((x >> 8) & 15) * 17), ch(((x >> 4) & 15) * 17), ch((x & 15) * 17) },
+        6 => .{ ch((x >> 16) & 255), ch((x >> 8) & 255), ch(x & 255), 1 },
+        8 => .{ ch((x >> 24) & 255), ch((x >> 16) & 255), ch((x >> 8) & 255), ch(x & 255) },
         else => null,
     };
 }

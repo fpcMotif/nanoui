@@ -48,7 +48,7 @@ pub const Huffman = struct {
                 if (len <= fast_bits) {
                     const room: u32 = @as(u32, 1) << @intCast(fast_bits - len);
                     const first = code << @intCast(fast_bits - len);
-                    const entry: u16 = @as(u16, values[k]) << 8 | @as(u16, @intCast(len));
+                    const entry: u16 = (@as(u16, values[k]) << 8) | @as(u16, @intCast(len));
                     @memset(h.fast[first..][0..room], entry);
                 }
                 code += 1;
@@ -84,7 +84,7 @@ pub const BitReader = struct {
             } else {
                 r.pos += 1;
             }
-            r.buf = r.buf << 8 | b;
+            r.buf = (r.buf << 8) | b;
             r.count += 8;
         }
     }

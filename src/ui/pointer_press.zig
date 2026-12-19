@@ -9,7 +9,7 @@ const input = @import("input.zig");
 /// The buttons the system says are held as a press arrives, its own
 /// among them (macOS: `+[NSEvent pressedMouseButtons]`; Windows: the
 /// MK_ flags a button message carries).
-pub const Held = packed struct(u8) {
+pub const Held = bitpack struct(u8) {
     left: bool = false,
     right: bool = false,
     middle: bool = false,

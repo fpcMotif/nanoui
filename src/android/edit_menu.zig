@@ -156,7 +156,7 @@ const Item = enum(u8) { cut = 1, copy = 2, paste = 3, select_all = 4 };
 /// A request from Java's thread, as `App.onMain`'s context: the menu's
 /// serial and what it asks, packed into the pointer itself (never zero).
 fn pack(serial: u32, what: u8) ?*anyopaque {
-    return @ptrFromInt((@as(usize, serial) << 8 | what) + 0x100);
+    return @ptrFromInt(((@as(usize, serial) << 8) | what) + 0x100);
 }
 
 fn unpack(ctx: ?*anyopaque) struct { serial: u32, what: u8 } {

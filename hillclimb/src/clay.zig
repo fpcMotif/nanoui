@@ -139,7 +139,7 @@ fn row(arena: std.mem.Allocator, i: usize) void {
     text(arena, 13, "Row {d} \u{2014} a line of a long list", .{i});
     open(.{ .layout = .{ .sizing = .{ .width = grow(), .height = fit() } } });
     close();
-    text(arena, 12, "{d}", .{i * 7 % 100});
+    text(arena, 12, "{d}", .{(i * 7) % 100});
     close();
 }
 

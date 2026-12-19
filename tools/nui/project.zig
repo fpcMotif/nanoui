@@ -225,7 +225,7 @@ pub fn runCmd(a: std.mem.Allocator, io: std.Io, argv: []const []const u8, cwd: ?
             .stdout_limit = .limited(1 << 20),
             .stderr_limit = .limited(1 << 20),
         }) catch return .{ .ok = false };
-        return .{ .ok = r.term.success(), .stdout = r.stdout, .stderr = r.stderr };
+        return .{ .ok = r.term.eql(.success), .stdout = r.stdout, .stderr = r.stderr };
     }
     var child = std.process.spawn(io, .{
         .argv = argv,
@@ -235,7 +235,7 @@ pub fn runCmd(a: std.mem.Allocator, io: std.Io, argv: []const []const u8, cwd: ?
         .stderr = if (mode == .inherit) .inherit else .ignore,
     }) catch return .{ .ok = false };
     const term = child.wait(io) catch return .{ .ok = false };
-    return .{ .ok = term.success() };
+    return .{ .ok = term.eql(.success) };
 }
 
 /// Resolves `--zig-lib=...` via nanoui's `tools/ios/zig-lib.sh` when targeting iOS.
@@ -310,7 +310,7 @@ test "targets, zonName, extractLocalDep and patchZon" {
         \\.{
         \\    .name = .my_app,
         \\    .version = "0.0.1",
-        \\    .minimum_zig_version = "0.17.0",
+        \\    .minimum_zig_version = "0.18.0-dev.1385+f20d3fbca",
         \\    .paths = .{""},
         \\    .fingerprint = 0x542b89b0eb57ea7f,
         \\}

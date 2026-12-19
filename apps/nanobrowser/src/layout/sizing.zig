@@ -54,7 +54,7 @@ pub fn layoutBfc(c: *Ctx, b: *Box, w_in: f32, def_in: ?f32) Error!f32 {
     };
     n.auto_h = if (b.style.contain_size) 0 else ctx.clean(auto_h);
     const bpv = ctx.bpV(b);
-    b.h = def_h orelse n.auto_h + bpv;
+    b.h = def_h orelse (n.auto_h + bpv);
     if (b.kind == .table) b.h = @max(b.h, n.auto_h + bpv);
     if (b.kind == .flex or b.kind == .grid) staticPositions(b, cw, b.h - bpv);
     if (def_h != null and n.center_v) {

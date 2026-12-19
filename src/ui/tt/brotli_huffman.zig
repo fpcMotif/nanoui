@@ -79,7 +79,7 @@ const root_bits = 8;
 
 /// One table slot: for a code, its length and symbol; in the root table for a
 /// longer code, `len` above `root_bits` and where its second-level table is.
-const Entry = packed struct(u32) { len: u8, value: u24 };
+const Entry = bitpack struct(u32) { len: u8, value: u24 };
 
 pub const Tree = struct {
     table: []const Entry = &.{},

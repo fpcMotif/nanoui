@@ -487,7 +487,7 @@ fn attrIn(head: []const u8, name: []const u8) ?[]const u8 {
     var from: usize = 0;
     while (std.mem.indexOfPos(u8, head, from, name)) |at| {
         from = at + name.len;
-        if (at == 0 or head[at - 1] != ' ' and head[at - 1] != '\n' and head[at - 1] != '\t' and head[at - 1] != '\r') continue;
+        if (at == 0 or (((head[at - 1] != ' ' and head[at - 1] != '\n') and head[at - 1] != '\t') and head[at - 1] != '\r')) continue;
         const rest = std.mem.trimStart(u8, head[from..], " ");
         if (rest.len < 2 or rest[0] != '=') continue;
         const q = rest[1];

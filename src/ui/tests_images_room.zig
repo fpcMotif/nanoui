@@ -39,7 +39,7 @@ const Set = struct {
     }
 
     fn key(k: usize) u64 {
-        return @as(u64, 0x51c7) << 32 | k;
+        return (@as(u64, 0x51c7) << 32) | k;
     }
 
     fn source(s: *const Set, k: usize) images.Source {

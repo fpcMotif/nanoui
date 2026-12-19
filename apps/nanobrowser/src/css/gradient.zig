@@ -134,8 +134,8 @@ fn prelude(ctx: *Ctx, g: *style.Gradient, part: []const Token) void {
         }
     }.f;
     const k: f32 = if (corner) std.math.sqrt2 else 1;
-    g.rx = @max(0.001, size[0] orelse pick(g.cx, closest) * k);
-    g.ry = @max(0.001, size[1] orelse size[0] orelse pick(g.cy, closest) * k);
+    g.rx = @max(0.001, size[0] orelse (pick(g.cx, closest) * k));
+    g.ry = @max(0.001, size[1] orelse size[0] orelse (pick(g.cy, closest) * k));
 }
 
 fn center(ctx: *Ctx, g: *style.Gradient, c: *Cur) void {

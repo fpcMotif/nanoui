@@ -154,7 +154,7 @@ pub fn message(window: *core.Window, msg: u32, wp: w.WPARAM, lp: w.LPARAM) ?w.LR
         return w.UiaReturnRawElementProvider(hwnd, wp, lp, &n.simple);
     }
     const state = surface.automation orelse return 0;
-    const id = @as(u64, @as(u32, @truncate(wp))) | @as(u64, @as(u32, @bitCast(@as(i32, @truncate(lp))))) << 32;
+    const id = @as(u64, @as(u32, @truncate(wp))) | (@as(u64, @as(u32, @bitCast(@as(i32, @truncate(lp))))) << 32);
     var items: core.Snapshot = .{};
     defer items.arena.deinit();
     if (!items.read(surface)) return 0;

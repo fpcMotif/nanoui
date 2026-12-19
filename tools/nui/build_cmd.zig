@@ -304,7 +304,7 @@ pub fn checkLines(a: std.mem.Allocator, io: std.Io, root: []const u8, limit: usi
         var d = d_;
         defer d.close(io);
         var walker = try d.walk(a);
-        defer walker.deinit();
+        defer walker.deinit(io);
         while (try walker.next(io)) |entry| {
             if (entry.kind != .file) continue;
             const full = try std.fs.path.join(a, &.{ src_dir, entry.path });

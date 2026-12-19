@@ -35,7 +35,7 @@ const dwell_min = 0.33;
 
 pub const Ride = struct { svc: u16, dir: u8, from: u16, to: u16 };
 
-pub const Tags = packed struct(u8) { fastest: bool = false, fewest: bool = false, least_walk: bool = false, _: u5 = 0 };
+pub const Tags = bitpack struct(u8) { fastest: bool = false, fewest: bool = false, least_walk: bool = false, _: u5 = 0 };
 
 pub const Option = struct {
     /// Walks before, between and after the rides, meters (`walks[i]`

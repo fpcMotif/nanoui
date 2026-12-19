@@ -393,14 +393,14 @@ fn url(a: std.mem.Allocator, feed: []const u8, file: []const u8) ![]const u8 {
 
 fn run(a: std.mem.Allocator, io: std.Io, argv: []const []const u8) ![]const u8 {
     const r = try std.process.run(a, io, .{ .argv = argv, .stdout_limit = .limited(1 << 20), .stderr_limit = .limited(1 << 20) });
-    if (!r.term.success()) return error.CommandFailed;
+    if (!r.term.eql(.success)) return error.CommandFailed;
     return r.stdout;
 }
 
 /// What a command printed on stderr (where codesign reports), if it worked.
 fn runErr(a: std.mem.Allocator, io: std.Io, argv: []const []const u8) ![]const u8 {
     const r = try std.process.run(a, io, .{ .argv = argv, .stdout_limit = .limited(1 << 20), .stderr_limit = .limited(1 << 20) });
-    if (!r.term.success()) return error.CommandFailed;
+    if (!r.term.eql(.success)) return error.CommandFailed;
     return r.stderr;
 }
 
@@ -426,7 +426,7 @@ pub fn swap(gpa: std.mem.Allocator, io: std.Io, staged: []const u8, bundle: []co
     const r = try std.process.run(gpa, io, .{ .argv = &.{ "/usr/bin/ditto", staged, fresh } });
     gpa.free(r.stdout);
     gpa.free(r.stderr);
-    if (!r.term.success()) return error.CopyFailed;
+    if (!r.term.eql(.success)) return error.CopyFailed;
     try std.Io.Dir.renameAbsolute(bundle, old, io);
     std.Io.Dir.renameAbsolute(fresh, bundle, io) catch |e| {
         std.Io.Dir.renameAbsolute(old, bundle, io) catch {};

@@ -100,8 +100,8 @@ fn fields(t: f64) Fields {
         .month = c.month - 1,
         .day = c.day,
         .hour = @intCast(ti / 3600000),
-        .min = @intCast(ti / 60000 % 60),
-        .sec = @intCast(ti / 1000 % 60),
+        .min = @intCast((ti / 60000) % 60),
+        .sec = @intCast((ti / 1000) % 60),
         .ms = @intCast(ti % 1000),
         .weekday = @intFromFloat(@mod(day + 4, 7)),
     };

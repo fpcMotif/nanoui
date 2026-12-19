@@ -160,7 +160,7 @@ const Editor = struct {
         if (!ed.answer) return null;
         const row = r.start / 5;
         const end = @min(r.end, row * 5 + 5);
-        const x0: f32 = @floatFromInt(r.start % 5 * 10);
+        const x0: f32 = @floatFromInt((r.start % 5) * 10);
         const w: f32 = @floatFromInt((end - r.start) * 10);
         return .{ .rect = .{ .x = 100 + x0, .y = 50 + @as(f32, @floatFromInt(row)) * 20, .w = w, .h = 20 }, .actual = .{ .start = r.start, .end = end } };
     }

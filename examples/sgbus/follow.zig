@@ -141,14 +141,14 @@ pub const Follow = struct {
         const st = nv.steps.items[nv.cur];
         const n = nv.trip.n;
         return switch (st.kind) {
-            .turn, .to_stop => if (st.leg == 0) f.find(.walk, 0) orelse 0 else if (st.leg >= n) f.find(.walk, n) orelse f.n - 1 else f.find(.change, st.leg) orelse 0,
+            .turn, .to_stop => if (st.leg == 0) f.find(.walk, 0) orelse 0 else if (st.leg >= n) f.find(.walk, n) orelse (f.n - 1) else f.find(.change, st.leg) orelse 0,
             .ride => blk: {
                 if (!nv.onBoard(st.leg, s.here)) break :blk f.find(.board, st.leg) orelse 0;
                 const r = nv.trip.rides[st.leg];
                 const k = nv.stopsLeft(st.leg, s.here);
                 break :blk f.findPos(st.leg, r.to - k) orelse 0;
             },
-            .arrive => f.find(.walk, n) orelse f.n - 1,
+            .arrive => f.find(.walk, n) orelse (f.n - 1),
         };
     }
 
@@ -208,7 +208,7 @@ pub fn stopName(s: *App, stop: u16) []const u8 {
 
 pub fn hm(c: *ui.Context, secs: f64) []const u8 {
     const t: u32 = @intFromFloat(@mod(secs, 86400));
-    return c.print("{d:0>2}:{d:0>2}", .{ t / 3600, t / 60 % 60 });
+    return c.print("{d:0>2}:{d:0>2}", .{ t / 3600, (t / 60) % 60 });
 }
 
 pub fn mins(v: f64) u32 {

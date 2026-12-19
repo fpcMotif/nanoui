@@ -2,7 +2,7 @@
 //! and one key, and that key's virtual key code on the Mac (ANSI layout).
 const std = @import("std");
 
-pub const Mods = packed struct(u8) {
+pub const Mods = bitpack struct(u8) {
     cmd: bool = false,
     shift: bool = false,
     alt: bool = false,

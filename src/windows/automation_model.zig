@@ -89,7 +89,7 @@ pub fn colorRef(c: @import("../ui/types.zig").Color) i32 {
             return @intFromFloat(@round(@min(1, @max(0, v)) * 255));
         }
     }.f;
-    return byte(c.r) | byte(c.g) << 8 | byte(c.b) << 16;
+    return byte(c.r) | (byte(c.g) << 8) | (byte(c.b) << 16);
 }
 
 /// A size in view points (on Windows 1/96 inch, a device-independent

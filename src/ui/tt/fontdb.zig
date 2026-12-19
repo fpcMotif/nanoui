@@ -57,7 +57,7 @@ const fallbacks = cjk ++ [_][]const u8{ "Noto Sans", "DejaVu Sans", "Segoe UI Sy
 extern "c" fn getenv(name: [*:0]const u8) ?[*:0]const u8;
 
 fn env(name: [*:0]const u8) ?[]const u8 {
-    if (builtin.os.tag == .windows) return null;
+    if (builtin.os.tag == .windows or builtin.os.tag == .wasi) return null;
     const v = getenv(name) orelse return null;
     return std.mem.span(v);
 }
@@ -267,6 +267,7 @@ pub const Db = struct {
         }
         var buf: [1024]u8 = undefined;
         switch (builtin.os.tag) {
+            .wasi => {},
             .windows => {
                 db.scanDir("C:\\Windows\\Fonts");
                 // Under Wine, the Linux system's fonts are on drive Z:.
@@ -338,7 +339,7 @@ pub const Db = struct {
             db.cache_broken = true;
             return;
         };
-        defer walker.deinit();
+        defer walker.deinit(db.io);
         while (true) {
             const next = walker.next(db.io) catch {
                 db.cache_broken = true;

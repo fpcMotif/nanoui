@@ -37,7 +37,7 @@ pub fn build(b: *std.Build) void {
         .target = target,
         .optimize = optimize,
         .single_threaded = if (os == .wasi) true else null,
-        .link_libc = true,
+        .link_libc = os != .wasi,
     });
     nanoui.addOptions("build_options", options);
     helpers.addWebCheck(b, version);

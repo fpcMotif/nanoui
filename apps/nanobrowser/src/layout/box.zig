@@ -136,7 +136,7 @@ fn computeUnscopedFontHash(font: Font) u64 {
 
 fn computeFontHashWithFlags(flags: u64, family: []const u8) u64 {
     const h = if (family.len == 0)
-        flags *% 0x9E3779B97F4A7C15 ^ 0xBF58476D1CE4E5B9
+        (flags *% 0x9E3779B97F4A7C15) ^ 0xBF58476D1CE4E5B9
     else
         std.hash.Wyhash.hash(flags, family);
     return if (h == 0) 1 else h;

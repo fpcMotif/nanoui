@@ -11,8 +11,9 @@ if [ "$1" = --staged ]; then
 else
     tree=$(git rev-parse --verify --end-of-options "$1^{tree}")
 fi
-if [ "$(zig version)" != 0.17.0 ]; then
-    echo 'nanoui: these checks require Zig 0.17.0' >&2
+zig_pin=$(git cat-file blob "$tree:build.zig.zon" | sed -n 's/^ *\.minimum_zig_version = "\(.*\)",$/\1/p')
+if [ "$(zig version)" != "$zig_pin" ]; then
+    echo "nanoui: these checks require Zig $zig_pin" >&2
     exit 1
 fi
 objects=$(git rev-parse --path-format=absolute --git-path objects)
