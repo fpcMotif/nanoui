@@ -111,7 +111,7 @@ pub const Images = struct {
     /// Header dimensions per picture key (null: invalid image).
     headers: std.AutoHashMapUnmanaged(u64, ?Info) = .empty,
     /// Every picture decoded, by (key, target_side) (null: it can't be).
-    decoded: std.AutoArrayHashMapUnmanaged(SizedKey, ?Decoded) = .empty,
+    decoded: std.array_hash_map.Auto(SizedKey, ?Decoded) = .empty,
     kept_bytes: usize = 0,
     /// Rows of `pixels` changed since the GPU's copy was made.
     dirty: ?[2]u32 = null,

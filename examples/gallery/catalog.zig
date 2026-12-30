@@ -105,7 +105,9 @@ pub fn slug(buf: []u8, i: usize) []const u8 {
     if (i == icons) return "icons";
     if (component(i)) |comp| return comp.id;
     const name = phone.pages[i][0];
-    return std.ascii.lowerString(buf[0..name.len], name);
+    const lower = buf[0..name.len];
+    std.ascii.lowerString(lower, name);
+    return lower;
 }
 
 pub fn find(name: []const u8) ?usize {

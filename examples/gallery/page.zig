@@ -82,7 +82,8 @@ pub fn end(c: *ui.Context) void {
 pub fn section(c: *ui.Context, label: []const u8) ui.Div {
     const s = ui.div(c).column().wFull().gap(12);
     var buf: [48]u8 = undefined;
-    const caps = std.ascii.upperString(buf[0..@min(label.len, buf.len)], label[0..@min(label.len, buf.len)]);
+    const caps = buf[0..@min(label.len, buf.len)];
+    std.ascii.upperString(caps, label[0..caps.len]);
     ui.text(c, c.print("{s}", .{caps}), .{ .size = 11, .weight = .semibold, .color = c.theme.muted });
     return s;
 }
