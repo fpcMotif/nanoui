@@ -20,7 +20,9 @@ pub fn parse(v_in: []const u8) ?[4]f32 {
     if (std.ascii.eqlIgnoreCase(v, "transparent")) return .{ 0, 0, 0, 0 };
     var buf: [24]u8 = undefined;
     if (v.len > buf.len) return null;
-    const x = names.get(std.ascii.lowerString(&buf, v)) orelse return null;
+    const lower = buf[0..v.len];
+    for (lower, v) |*dst, src| dst.* = std.ascii.toLower(src);
+    const x = names.get(lower) orelse return null;
     return .{ ch((x >> 16) & 255), ch((x >> 8) & 255), ch(x & 255), 1 };
 }
 

@@ -111,7 +111,9 @@ fn heading(c: *ui.Context, title: []const u8) void {
     const h = ui.div(c).wFull().px(10).pt(14).pb(4);
     defer h.end();
     var buf: [24]u8 = undefined;
-    ui.text(c, std.ascii.upperString(buf[0..title.len], title), .{ .size = 10.5, .weight = .semibold, .color = c.theme.muted });
+    const caps = buf[0..title.len];
+    std.ascii.upperString(caps, title);
+    ui.text(c, caps, .{ .size = 10.5, .weight = .semibold, .color = c.theme.muted });
 }
 
 /// A page's row: its icon, its name and a count; true when clicked.

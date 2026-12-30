@@ -80,7 +80,7 @@ pub fn run(a: std.mem.Allocator, io: std.Io, env: *const std.process.Environ.Map
 
     out.step("✓ host: {s} {s}", .{ os, @tagName(builtin.cpu.arch) });
 
-    if (!zig_ok) return out.fail("zig 0.18 is needed", .{}, "install it from ziglang.org/download, or with zigup 0.18.0-dev.1385+f20d3fbca");
+    if (!zig_ok) return out.fail("zig 0.18 is needed", .{}, "install it from ziglang.org/download, or with zigup 0.18.0-dev.1936+475c4cee8");
     if (!gtk_ok) return out.fail("GTK 4 or GTK 3 is needed on Linux", .{}, "sudo apt install libgtk-4-1 libgtk-3-0 (or your distribution's GTK)");
     if (!mac_sdk) return out.fail("macOS SDK is needed", .{}, "run: xcode-select --install");
 

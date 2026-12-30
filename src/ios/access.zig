@@ -154,7 +154,7 @@ pub fn elements(s: *Surface) ?objc.Object {
     var h: std.hash.Wyhash = .init(0);
     const cls = elementClass();
     // This build's listboxes and their options, in reading order.
-    var boxes: std.AutoArrayHashMapUnmanaged(u64, objc.Object) = .empty;
+    var boxes: std.array_hash_map.Auto(u64, objc.Object) = .empty;
     for (list.items) |e| {
         h.update(std.mem.asBytes(&e.id));
         h.update(e.label);
